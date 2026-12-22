@@ -301,6 +301,21 @@ SDL_Color color_melrose = {0x99, 0x99, 0xff, 255};
 SDL_Rect offset;
 SDL_Surface *message;
 SDL_Texture *messaget;
+#define TEXT_TEXTURE_CACHE_SIZE 128
+struct TextTextureCacheEntry
+{
+	SDL_Renderer *renderer;
+	TTF_Font *font;
+	SDL_Color fore;
+	SDL_Color back;
+	char text[MAX_TEXT + 2];
+	SDL_Texture *texture;
+	int width;
+	int height;
+	unsigned long usage;
+};
+static struct TextTextureCacheEntry textTextureCache[TEXT_TEXTURE_CACHE_SIZE];
+static unsigned long textTextureCacheUsage;
 
 /* Text. The magic identifier "POP_LVL" text distinguishes a POP
  * level file from other file formats.
@@ -2110,6 +2125,10 @@ void DisplayText (int iStartX, int iStartY, int iFontSize,
 	char arText[9 + 2][MAX_TEXT + 2], int iLines, TTF_Font *font);
 void DisplayTextLine (int iStartX, int iStartY, char sText[MAX_TEXT + 2],
 	TTF_Font *font, SDL_Color fore, SDL_Color back, int iOnMap);
+SDL_Texture *GetTextTexture (SDL_Renderer *renderer, TTF_Font *font,
+	const char *text, SDL_Color fore, SDL_Color back, int *iCached,
+	int *iWidth, int *iHeight);
+void ClearTextTextureCache (void);
 void ShowPos (SDL_Rect loc, SDL_Rect dest, int iLocation,
 	SDL_Texture *img_first[2 + 2], SDL_Texture *img_second[2 + 2], char *sLbl);
 void ShowPosPoP2 (SDL_Rect loc, SDL_Rect dest, int iLocation,
@@ -5297,7 +5316,7 @@ void ShowImage (int iThingOrRoom, int iModifier[], SDL_Renderer *screen,
 	int iTargetRoom, iTargetTile;
 	SDL_Texture *imgshow[2 + 2];
 	int iBackValue, iBackAnim, iBackRow, iBackColumn;
-	int iB1, iB2, iB3, iB4;
+	int iB1 = 0, iB2 = 0, iB3 = 0, iB4 = 0;
 	int iType;
 	int iArLX, iArLY, iArRX, iArRY, iArUX, iArUY, iArDX, iArDY;
 	int iTileLoop;
@@ -16289,6 +16308,7 @@ void Quit (void)
 	{
 		if (iYesNo == 2) { CallSave (0); }
 		if (iModified == 1) { ModifyBack(); }
+		ClearTextTextureCache();
 		TTF_CloseFont (font1);
 		TTF_CloseFont (font2);
 		TTF_CloseFont (font3);
@@ -17886,19 +17906,120 @@ void ShowPopUpYN (int iYNText)
 	SDL_RenderPresent (ascreen);
 }
 /*****************************************************************************/
+SDL_Texture *GetTextTexture (SDL_Renderer *renderer, TTF_Font *font,
+	const char *text, SDL_Color fore, SDL_Color back, int *iCached,
+	int *iWidth, int *iHeight)
+/*****************************************************************************/
+{
+	SDL_Surface *surface;
+	SDL_Texture *texture;
+	int iCacheLoop;
+	int iCacheSlot;
+	int iTextLength;
+
+	*iCached = 0;
+	iTextLength = (int)strlen (text);
+	if (iTextLength < MAX_TEXT + 2)
+	{
+		for (iCacheLoop = 0; iCacheLoop < TEXT_TEXTURE_CACHE_SIZE;
+			iCacheLoop++)
+		{
+			struct TextTextureCacheEntry *entry =
+				&textTextureCache[iCacheLoop];
+			if ((entry->texture != NULL) && (entry->renderer == renderer) &&
+				(entry->font == font) && (strcmp (entry->text, text) == 0) &&
+				(entry->fore.r == fore.r) && (entry->fore.g == fore.g) &&
+				(entry->fore.b == fore.b) && (entry->fore.a == fore.a) &&
+				(entry->back.r == back.r) && (entry->back.g == back.g) &&
+				(entry->back.b == back.b) && (entry->back.a == back.a))
+			{
+				entry->usage = ++textTextureCacheUsage;
+				*iCached = 1;
+				*iWidth = entry->width;
+				*iHeight = entry->height;
+				return (entry->texture);
+			}
+		}
+	}
+
+	surface = TTF_RenderText_Shaded (font, text, fore, back);
+	if (surface == NULL)
+	{
+		printf ("[ WARN ] TTF_RenderText_Shaded(): %s\n", TTF_GetError());
+		return (NULL);
+	}
+	texture = SDL_CreateTextureFromSurface (renderer, surface);
+	*iWidth = surface->w;
+	*iHeight = surface->h;
+	SDL_FreeSurface (surface);
+	if (texture == NULL)
+	{
+		printf ("[ WARN ] SDL_CreateTextureFromSurface(): %s\n", SDL_GetError());
+		return (NULL);
+	}
+	if (iTextLength >= MAX_TEXT + 2) { return (texture); }
+
+	iCacheSlot = 0;
+	for (iCacheLoop = 0; iCacheLoop < TEXT_TEXTURE_CACHE_SIZE; iCacheLoop++)
+	{
+		if (textTextureCache[iCacheLoop].texture == NULL)
+		{
+			iCacheSlot = iCacheLoop;
+			break;
+		}
+		if (textTextureCache[iCacheLoop].usage <
+			textTextureCache[iCacheSlot].usage)
+		{
+			iCacheSlot = iCacheLoop;
+		}
+	}
+	if (textTextureCache[iCacheSlot].texture != NULL)
+		{ SDL_DestroyTexture (textTextureCache[iCacheSlot].texture); }
+	textTextureCache[iCacheSlot].renderer = renderer;
+	textTextureCache[iCacheSlot].font = font;
+	textTextureCache[iCacheSlot].fore = fore;
+	textTextureCache[iCacheSlot].back = back;
+	snprintf (textTextureCache[iCacheSlot].text,
+		sizeof (textTextureCache[iCacheSlot].text), "%s", text);
+	textTextureCache[iCacheSlot].texture = texture;
+	textTextureCache[iCacheSlot].width = *iWidth;
+	textTextureCache[iCacheSlot].height = *iHeight;
+	textTextureCache[iCacheSlot].usage = ++textTextureCacheUsage;
+	*iCached = 1;
+	return (texture);
+}
+/*****************************************************************************/
+void ClearTextTextureCache (void)
+/*****************************************************************************/
+{
+	int iCacheLoop;
+
+	for (iCacheLoop = 0; iCacheLoop < TEXT_TEXTURE_CACHE_SIZE; iCacheLoop++)
+	{
+		if (textTextureCache[iCacheLoop].texture != NULL)
+		{
+			SDL_DestroyTexture (textTextureCache[iCacheLoop].texture);
+			textTextureCache[iCacheLoop].texture = NULL;
+		}
+	}
+	textTextureCacheUsage = 0;
+}
+/*****************************************************************************/
 void DisplayText (int iStartX, int iStartY, int iFontSize,
 	char arText[9 + 2][MAX_TEXT + 2], int iLines, TTF_Font *font)
 /*****************************************************************************/
 {
 	int iTemp;
+	int iCached;
+	int iWidth, iHeight;
 
 	for (iTemp = 0; iTemp <= (iLines - 1); iTemp++)
 	{
 		if (strcmp (arText[iTemp], "") != 0)
 		{
-			message = TTF_RenderText_Shaded (font,
-				arText[iTemp], color_bl, color_wh);
-			messaget = SDL_CreateTextureFromSurface (ascreen, message);
+			messaget = GetTextTexture (ascreen, font, arText[iTemp],
+				color_bl, color_wh, &iCached, &iWidth, &iHeight);
+			if (messaget == NULL) { continue; }
 			if ((strcmp (arText[iTemp], "single tile (change or select)") == 0) ||
 				(strcmp (arText[iTemp], "entire room (clear or fill)") == 0) ||
 				(strcmp (arText[iTemp], "entire level (randomize or fill)") == 0))
@@ -17908,9 +18029,9 @@ void DisplayText (int iStartX, int iStartY, int iFontSize,
 				offset.x = iStartX;
 			}
 			offset.y = iStartY + (iTemp * (iFontSize + 4));
-			offset.w = message->w; offset.h = message->h;
+			offset.w = iWidth; offset.h = iHeight;
 			CustomRenderCopy (messaget, "message", NULL, ascreen, &offset);
-			SDL_DestroyTexture (messaget); SDL_FreeSurface (message);
+			if (iCached == 0) { SDL_DestroyTexture (messaget); }
 		}
 	}
 }
@@ -17919,27 +18040,33 @@ void DisplayTextLine (int iStartX, int iStartY, char sText[MAX_TEXT + 2],
 	TTF_Font *font, SDL_Color fore, SDL_Color back, int iOnMap)
 /*****************************************************************************/
 {
+	SDL_Renderer *renderer;
+	int iCached;
+	int iWidth, iHeight;
+
 	if (strcmp (sText, "") == 0)
 	{
 		printf ("[ WARN ] Tried to display an empty text.\n");
 	} else {
-		message = TTF_RenderText_Shaded (font, sText, fore, back);
 		if (iOnMap == 0)
 		{
-			messaget = SDL_CreateTextureFromSurface (ascreen, message);
+			renderer = ascreen;
 		} else {
-			messaget = SDL_CreateTextureFromSurface (mscreen, message);
+			renderer = mscreen;
 		}
+		messaget = GetTextTexture (renderer, font, sText, fore, back,
+			&iCached, &iWidth, &iHeight);
+		if (messaget == NULL) { return; }
 		offset.x = iStartX;
 		offset.y = iStartY;
-		offset.w = message->w; offset.h = message->h;
+		offset.w = iWidth; offset.h = iHeight;
 		if (iOnMap == 0)
 		{
 			CustomRenderCopy (messaget, "message", NULL, ascreen, &offset);
 		} else {
 			CustomRenderCopy (messaget, "map message", NULL, mscreen, &offset);
 		}
-		SDL_DestroyTexture (messaget); SDL_FreeSurface (message);
+		if (iCached == 0) { SDL_DestroyTexture (messaget); }
 	}
 }
 /*****************************************************************************/
@@ -30597,6 +30724,7 @@ void Zoom (int iToggleFull)
 		(WINDOW_HEIGHT) * iScale);
 	SDL_SetWindowPosition (window, SDL_WINDOWPOS_CENTERED,
 		SDL_WINDOWPOS_CENTERED);
+	ClearTextTextureCache();
 	TTF_CloseFont (font1);
 	TTF_CloseFont (font2);
 	TTF_CloseFont (font3);
@@ -38238,7 +38366,9 @@ int DownloadAndUnzipTo (char *sURLBase, char *sURLFile, char *sDir)
 	zip = zip_open ("temp.zip", 0, &iError);
 	if (zip == NULL)
 	{
-		zip_error_to_str (sError, sizeof (sError), iError, errno);
+		zip_error_t zipError;
+		zip_error_init_with_code (&zipError, iError);
+		snprintf (sError, sizeof (sError), "%s", zip_error_strerror (&zipError));
 		printf ("[ WARN ] Cannot open \"temp.zip\": %s!\n", sError);
 		return (0);
 	} else {
@@ -38249,7 +38379,8 @@ int DownloadAndUnzipTo (char *sURLBase, char *sURLFile, char *sDir)
 			{
 				/*** sZipsName is zips.name without the top-level directory. ***/
 				char sZipsName[MAX_LOCATION + 2];
-				char *sFromSlash = strchr (zips.name, '/');
+				const char *sFromSlash = strchr (zips.name, '/');
+				if (sFromSlash == NULL) { continue; }
 				int iOffset = (int)(sFromSlash - zips.name + 1);
 				iLength = strlen (zips.name) - iOffset;
 				memcpy (sZipsName, &zips.name[iOffset], iLength);
