@@ -32,3 +32,21 @@ so it can find its resource folders. Windows build instructions are in
 Text textures and texture dimensions are cached during rendering to reduce
 repeated SDL work. The caches are internal, require no configuration, and do
 not change level data or saved files.
+
+## Source layout
+
+The implementation is organized into subsystem modules under `src/modules/`:
+
+- `app/` — startup and platform checks
+- `editor/` — level editing and executable-editing screens
+- `formats/` — level loading, saving, and format conversion
+- `game/` — runtime state and native compatibility
+- `levels/` — room navigation and level operations
+- `rendering/` — image, background, tile rendering, and the independently
+  compiled SDL texture cache (`cache.c` / `cache.h`)
+- `ui/` — window input, maps, text, and utility interfaces
+
+This is C, so these are subsystem modules rather than classes and subclasses.
+Most legacy `.inc` modules are included by `src/apoplexy.c` and compiled as one
+translation unit to preserve shared global state. The SDL texture cache is
+independent and is compiled from its own `.c` file.
