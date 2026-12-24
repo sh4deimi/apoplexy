@@ -51,4 +51,7 @@ check:
 		-o "$$test_dir/plv-roundtrip" $(LDFLAGS) $(SDL_LIBS) $(LDLIBS); \
 	"$$test_dir/plv-roundtrip"
 
-.PHONY: all check
+clean:
+	rm -f ../apoplexy
+
+.PHONY: all check clean
