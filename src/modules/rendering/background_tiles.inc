@@ -1,35 +1,4 @@
 /* Background, tile, and environment rendering. */
-/*****************************************************************************/
-int IntsToHexToSSLittleEndian (int iHexRight, int iHexLeft)
-/*****************************************************************************/
-{
-	char sHex[MAX_HEX];
-	int iValue;
-
-	snprintf (sHex, MAX_HEX, "%02x%02x", iHexRight, iHexLeft);
-	iValue = strtol (sHex, NULL, 16);
-	if (iValue <= 32767)
-	{
-		return (iValue);
-	} else {
-		return ((65535 - iValue + 1) * -1);
-	}
-}
-/*****************************************************************************/
-void SSLittleEndianToHexToInts (int iValue, int *iHexRight, int *iHexLeft)
-/*****************************************************************************/
-{
-	char sHex[MAX_HEX];
-	char sHexRight[MAX_HEX];
-	char sHexLeft[MAX_HEX];
-
-	snprintf (sHex, MAX_HEX, "%04x", iValue);
-	snprintf (sHexRight, MAX_HEX, "%c%c", sHex[0], sHex[1]);
-	snprintf (sHexLeft, MAX_HEX, "%c%c", sHex[2], sHex[3]);
-	*iHexLeft = (int)strtol(sHexLeft, NULL, 16);
-	*iHexRight = (int)strtol(sHexRight, NULL, 16);
-}
-/*****************************************************************************/
 int PlusMinus (int *iWhat, int iX, int iY,
 	int iMin, int iMax, int iChange, int iAddChanged)
 /*****************************************************************************/

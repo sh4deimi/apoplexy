@@ -4,6 +4,17 @@
 # cppcheck --language=c --std=c99 --verbose apoplexy.c
 # Also try the line below with clang instead of gcc.
 #
+CC ?= gcc
+CFLAGS ?= -O2 -Wno-unused-result -std=c99 -g -pedantic -Wall -Wextra \
+	-Wshadow -Wpointer-arith -Wcast-qual -Wstrict-prototypes \
+	-Wmissing-prototypes -Wno-format-truncation -Wno-stringop-overflow
+SDL_CFLAGS := $(shell sdl2-config --cflags)
+SDL_LIBS := $(shell sdl2-config --libs)
+LDLIBS ?= -lSDL2_ttf -lSDL2_image -lm -lcurl -lzip
+
+SOURCES = apoplexy.c rendering/cache.c formats/snes_bytes.c
+HEADERS = rendering/cache.h formats/snes_bytes.h
+
 MODULES = \
 	modules/app/application.inc \
 	modules/editor/editing_dialogs.inc \
@@ -20,7 +31,16 @@ MODULES = \
 
 all: ../apoplexy
 
-../apoplexy: apoplexy.c rendering/cache.c rendering/cache.h $(MODULES)
-	gcc -O2 -Wno-unused-result -std=c99 -g -pedantic -Wall -Wextra -Wshadow -Wpointer-arith -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes apoplexy.c rendering/cache.c -o ../apoplexy `sdl2-config --cflags --libs` -lSDL2_ttf -lSDL2_image -lm -lcurl -lzip -Wno-format-truncation -Wno-stringop-overflow
+../apoplexy: $(SOURCES) $(HEADERS) $(MODULES)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SDL_CFLAGS) $(SOURCES) -o $@ \
+		$(LDFLAGS) $(SDL_LIBS) $(LDLIBS)
 
-.PHONY: all
+check:
+	@set -eu; \
+	test_binary=$$(mktemp); \
+	trap 'rm -f "$$test_binary"' EXIT; \
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_snes_bytes.c \
+		formats/snes_bytes.c -o "$$test_binary"; \
+	"$$test_binary"
+
+.PHONY: all check

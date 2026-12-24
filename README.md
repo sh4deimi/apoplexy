@@ -19,6 +19,18 @@ The build writes `apoplexy` to the repository root. Run it from that directory
 so it can find its resource folders. Windows build instructions are in
 [docs/compiling.txt](docs/compiling.txt).
 
+Override build settings when needed, for example:
+
+```sh
+make -C src CC=clang CFLAGS="-O2 -std=c99 -Wall -Wextra"
+```
+
+Run the focused SNES signed-word conversion tests with:
+
+```sh
+make -C src check
+```
+
 ## Documentation
 
 - [Keyboard shortcuts](docs/keys.txt)
@@ -39,7 +51,7 @@ The implementation is organized into subsystem modules under `src/modules/`:
 
 - `app/` — startup and platform checks
 - `editor/` — level editing and executable-editing screens
-- `formats/` — level loading, saving, and format conversion
+- `formats/` — level loading, saving, format conversion, and SNES byte helpers
 - `game/` — runtime state and native compatibility
 - `levels/` — room navigation and level operations
 - `rendering/` — image, background, tile rendering, and the independently

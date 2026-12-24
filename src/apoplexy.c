@@ -46,6 +46,7 @@
 #include <SDL_ttf.h>
 #include <SDL_image.h>
 #include "rendering/cache.h"
+#include "formats/snes_bytes.h"
 /*========== Includes ==========*/
 
 /*========== Defines ==========*/
@@ -2218,8 +2219,6 @@ void PreLoadSet (char *sPath, char cType, char *sTile, SDL_Texture **img);
 void LoadingBar (SDL_Renderer *screen, int iBarHeight);
 void CenterNumber (SDL_Renderer *screen, int iNumber, int iX, int iY,
 	SDL_Color fore, SDL_Color back, int iHex);
-int IntsToHexToSSLittleEndian (int iHexRight, int iHexLeft);
-void SSLittleEndianToHexToInts (int iValue, int *iHexRight, int *iHexLeft);
 int PlusMinus (int *iWhat, int iX, int iY,
 	int iMin, int iMax, int iChange, int iAddChanged);
 int WhichStaticGuard (int iGuardNr);
