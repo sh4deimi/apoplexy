@@ -158,6 +158,32 @@ void CallSave (int iJustXML)
 	}
 }
 /*****************************************************************************/
+static int WriteAll (int iFd, const void *pBuffer, size_t iLength)
+/*****************************************************************************/
+{
+	const unsigned char *pCurrent;
+	ssize_t iWritten;
+
+	pCurrent = pBuffer;
+	while (iLength > 0)
+	{
+		iWritten = write (iFd, pCurrent, iLength);
+		if (iWritten < 0)
+		{
+			if (errno == EINTR) { continue; }
+			return (-1);
+		}
+		if (iWritten == 0)
+		{
+			errno = EIO;
+			return (-1);
+		}
+		pCurrent += iWritten;
+		iLength -= (size_t)iWritten;
+	}
+	return (0);
+}
+/*****************************************************************************/
 int ChecksumOrWrite (int iFd)
 /*****************************************************************************/
 {
@@ -182,7 +208,7 @@ int ChecksumOrWrite (int iFd)
 			snprintf (sToWrite, MAX_TOWRITE, "%c", iThingA[iTemp][iTemp2]);
 			if (iFd == -1)
 				{ lSum+=sToWrite[0]; }
-					else { write (iFd, sToWrite, 1); }
+					else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 		}
 	}
 
@@ -198,14 +224,14 @@ int ChecksumOrWrite (int iFd)
 				snprintf (sToWrite, MAX_TOWRITE, "%c", iModifierA[iTemp][iTemp2][1]);
 				if (iFd == -1)
 					{ lSum+=sToWrite[0]; }
-						else { write (iFd, sToWrite, 1); }
+						else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 			} else {
 				snprintf (sToWrite, MAX_TOWRITE, "%c%c%c%c",
 					iModifierA[iTemp][iTemp2][1], iModifierA[iTemp][iTemp2][2],
 					iModifierA[iTemp][iTemp2][3], iModifierA[iTemp][iTemp2][4]);
 				if (iFd == -1)
 					{ for (iSC = 0; iSC < 4; iSC++) { lSum+=sToWrite[iSC]; } }
-						else { write (iFd, sToWrite, 4); }
+						else if (WriteAll (iFd, sToWrite, 4) != 0) { return (-1); }
 			}
 		}
 	}
@@ -216,10 +242,12 @@ int ChecksumOrWrite (int iFd)
 	{
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 256; iSC++) { lSum+=sFirstDoorEvents[iSC]; } }
-				else { WriteCharByChar (iFd, sFirstDoorEvents, 256); }
+				else if (WriteCharByChar (iFd, sFirstDoorEvents, 256) != 0)
+					{ return (-1); }
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 256; iSC++) { lSum+=sSecondDoorEvents[iSC]; } }
-				else { WriteCharByChar (iFd, sSecondDoorEvents, 256); }
+				else if (WriteCharByChar (iFd, sSecondDoorEvents, 256) != 0)
+					{ return (-1); }
 	} else {
 		for (iTemp = 0; iTemp < 256; iTemp++)
 		{
@@ -228,7 +256,7 @@ int ChecksumOrWrite (int iFd)
 				iPoP2DoorLeft[iTemp], iPoP2DoorRight[iTemp]);
 			if (iFd == -1)
 				{ for (iSC = 0; iSC < 5; iSC++) { lSum+=sToWrite[iSC]; } }
-					else { write (iFd, sToWrite, 5); }
+					else if (WriteAll (iFd, sToWrite, 5) != 0) { return (-1); }
 		}
 	}
 
@@ -241,7 +269,7 @@ int ChecksumOrWrite (int iFd)
 			iRoomConnections[((int)((iTemp - 1) / 4)) + 1][((iTemp - 1) % 4) + 1]);
 		if (iFd == -1)
 			{ lSum+=sToWrite[0]; }
-				else { write (iFd, sToWrite, 1); }
+				else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 	}
 
 /*** PoP1 = 2048; PoP2 = 6208 ***/
@@ -278,29 +306,29 @@ int ChecksumOrWrite (int iFd)
 				arKidClr[1]);
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 64; iSC++) { lSum+=sToWrite[iSC]; } }
-				else { write (iFd, sToWrite, 64); }
+				else if (WriteAll (iFd, sToWrite, 64) != 0) { return (-1); }
 	} else {
 		/*** Instead of saving sLastRoom; always use 32. ***/
 		snprintf (sToWrite, MAX_TOWRITE, "%c", 32);
 		if (iFd == -1)
 			{ lSum+=sToWrite[0]; }
-				else { write (iFd, sToWrite, 1); }
+				else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 4; iSC++) { lSum+=sJEFF[iSC]; } }
-				else { WriteCharByChar (iFd, sJEFF, 4); }
+				else if (WriteCharByChar (iFd, sJEFF, 4) != 0) { return (-1); }
 		snprintf (sToWrite, MAX_TOWRITE, "%c", iEXEEnvPoP2);
 		if (iFd == -1)
 			{ lSum+=sToWrite[0]; }
-				else { write (iFd, sToWrite, 1); }
+				else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 		if (iFd == -1)
 			{ lSum+=sUnknownI[0]; }
-				else { write (iFd, sUnknownI, 1); }
+				else if (WriteAll (iFd, sUnknownI, 1) != 0) { return (-1); }
 
 		/*** Instead of saving sLevelInit; fixes gameplay lv2 problem. ***/
 		if (iFd == -1)
 			{ lSum+=sLevelNumber[0]; }
-				else { write (iFd, sLevelNumber, 1); }
+				else if (WriteAll (iFd, sLevelNumber, 1) != 0) { return (-1); }
 
 		/*** Instead of saving sExtraImgResources; enable more resources. ***/
 		if (iEXEEnvPoP2 == 0x05)
@@ -341,7 +369,7 @@ int ChecksumOrWrite (int iFd)
 		}
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 24; iSC++) { lSum+=sToWrite[iSC]; } }
-				else { write (iFd, sToWrite, 24); }
+				else if (WriteAll (iFd, sToWrite, 24) != 0) { return (-1); }
 	}
 
 /*** PoP1 = 2112; PoP2 = 6240 ***/
@@ -349,11 +377,11 @@ int ChecksumOrWrite (int iFd)
 	snprintf (sToWrite, MAX_TOWRITE, "%c", arKidRoom[1]);
 	if (iFd == -1)
 		{ lSum+=sToWrite[0]; }
-			else { write (iFd, sToWrite, 1); }
+			else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 	snprintf (sToWrite, MAX_TOWRITE, "%c", arKidPos[1] - 1);
 	if (iFd == -1)
 		{ lSum+=sToWrite[0]; }
-			else { write (iFd, sToWrite, 1); }
+			else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 	snprintf (sToWrite, MAX_TOWRITE, "%c", FixDir (arKidDir[1]));
 	/*** 3 of 4 (DOS) ***/
 	if (iEditPoP != 1)
@@ -370,7 +398,7 @@ int ChecksumOrWrite (int iFd)
 	}
 	if (iFd == -1)
 		{ lSum+=sToWrite[0]; }
-			else { write (iFd, sToWrite, 1); }
+			else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 
 /*** PoP1 = 2115; PoP2 = 6243 ***/
 
@@ -381,49 +409,59 @@ int ChecksumOrWrite (int iFd)
 			case 15: /*** potions level ***/
 				if (iFd == -1)
 					{ for (iSC = 0; iSC < 3; iSC++) { lSum+=sUnknownIIandIII[iSC]; } }
-						else { WriteCharByChar (iFd, sUnknownIIandIII, 3); }
+						else if (WriteCharByChar (iFd, sUnknownIIandIII, 3) != 0)
+							{ return (-1); }
 				break;
 			default:
 				if (iFd == -1)
 					{ for (iSC = 0; iSC < 4; iSC++) { lSum+=sUnknownIIandIII[iSC]; } }
-						else { WriteCharByChar (iFd, sUnknownIIandIII, 4); }
+						else if (WriteCharByChar (iFd, sUnknownIIandIII, 4) != 0)
+							{ return (-1); }
 				break;
 		}
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 24; iSC++) { lSum+=sGuardLocations[iSC]; } }
-				else { WriteCharByChar (iFd, sGuardLocations, 24); }
+				else if (WriteCharByChar (iFd, sGuardLocations, 24) != 0)
+					{ return (-1); }
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 24; iSC++) { lSum+=sGuardDirections[iSC]; } }
-				else { WriteCharByChar (iFd, sGuardDirections, 24); }
+				else if (WriteCharByChar (iFd, sGuardDirections, 24) != 0)
+					{ return (-1); }
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 48; iSC++) { lSum+=sUnknownIVaandIVb[iSC]; } }
-				else { WriteCharByChar (iFd, sUnknownIVaandIVb, 48); }
+				else if (WriteCharByChar (iFd, sUnknownIVaandIVb, 48) != 0)
+					{ return (-1); }
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 24; iSC++) { lSum+=sGuardSkills[iSC]; } }
-				else { WriteCharByChar (iFd, sGuardSkills, 24); }
+				else if (WriteCharByChar (iFd, sGuardSkills, 24) != 0)
+					{ return (-1); }
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 24; iSC++) { lSum+=sUnknownIVc[iSC]; } }
-				else { WriteCharByChar (iFd, sUnknownIVc, 24); }
+				else if (WriteCharByChar (iFd, sUnknownIVc, 24) != 0)
+					{ return (-1); }
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 24; iSC++) { lSum+=sGuardColors[iSC]; } }
-				else { WriteCharByChar (iFd, sGuardColors, 24); }
+				else if (WriteCharByChar (iFd, sGuardColors, 24) != 0)
+					{ return (-1); }
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 16; iSC++) { lSum+=sUnknownIVd[iSC]; } }
-				else { WriteCharByChar (iFd, sUnknownIVd, 16); }
+				else if (WriteCharByChar (iFd, sUnknownIVd, 16) != 0)
+					{ return (-1); }
 	} else {
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 3; iSC++) { lSum+=sUnknownII[iSC]; } }
-				else { WriteCharByChar (iFd, sUnknownII, 3); }
+				else if (WriteCharByChar (iFd, sUnknownII, 3) != 0)
+					{ return (-1); }
 		snprintf (sToWrite, MAX_TOWRITE, "%c", iEXEGuardTypePoP2);
 		if (iFd == -1)
 			{ lSum+=sToWrite[0]; }
-				else { write (iFd, sToWrite, 1); }
+				else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 		for (iTemp = 0; iTemp < iRooms; iTemp++)
 		{
 			snprintf (sToWrite, MAX_TOWRITE, "%c", iStaticGuards_Amount[iTemp]);
 			if (iFd == -1)
 				{ lSum+=sToWrite[0]; }
-					else { write (iFd, sToWrite, 1); }
+					else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 			for (iTemp2 = 0; iTemp2 < 5; iTemp2++)
 			{
 				if (iStaticGuards_16_Type[iTemp][iTemp2] != 2)
@@ -479,7 +517,7 @@ int ChecksumOrWrite (int iFd)
 					iStaticGuards_23_Unknown[iTemp][iTemp2]);
 				if (iFd == -1)
 					{ for (iSC = 0; iSC < 23; iSC++) { lSum+=sToWrite[iSC]; } }
-						else { write (iFd, sToWrite, 23); }
+						else if (WriteAll (iFd, sToWrite, 23) != 0) { return (-1); }
 			}
 		}
 		snprintf (sToWrite, MAX_TOWRITE, "%c%c%c%c%c%c%c%c%c%c"
@@ -491,25 +529,25 @@ int ChecksumOrWrite (int iFd)
 			iCheckPoints[15], iCheckPoints[16], iCheckPoints[17]);
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 18; iSC++) { lSum+=sToWrite[iSC]; } }
-				else { write (iFd, sToWrite, 18); }
+				else if (WriteAll (iFd, sToWrite, 18) != 0) { return (-1); }
 		for (iTemp = 0; iTemp < iRooms; iTemp++)
 		{
 			snprintf (sToWrite, MAX_TOWRITE, "%c", iDynamicGuards_Sets[iTemp]);
 			if (iFd == -1)
 				{ lSum+=sToWrite[0]; }
-					else { write (iFd, sToWrite, 1); }
+					else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 			snprintf (sToWrite, MAX_TOWRITE, "%c", iDynamicGuards_Skill[iTemp]);
 			if (iFd == -1)
 				{ lSum+=sToWrite[0]; }
-					else { write (iFd, sToWrite, 1); }
+					else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 			snprintf (sToWrite, MAX_TOWRITE, "%c", iDynamicGuards_Unknown1[iTemp]);
 			if (iFd == -1)
 				{ lSum+=sToWrite[0]; }
-					else { write (iFd, sToWrite, 1); }
+					else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 			snprintf (sToWrite, MAX_TOWRITE, "%c", iDynamicGuards_Unknown2[iTemp]);
 			if (iFd == -1)
 				{ lSum+=sToWrite[0]; }
-					else { write (iFd, sToWrite, 1); }
+					else if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
 			for (iTemp2 = 0; iTemp2 < 3; iTemp2++)
 			{
 				snprintf (sToWrite, MAX_TOWRITE,
@@ -526,12 +564,13 @@ int ChecksumOrWrite (int iFd)
 					iDynamicGuards_10_Hitpoints[iTemp][iTemp2]);
 				if (iFd == -1)
 					{ for (iSC = 0; iSC < 10; iSC++) { lSum+=sToWrite[iSC]; } }
-						else { write (iFd, sToWrite, 10); }
+						else if (WriteAll (iFd, sToWrite, 10) != 0) { return (-1); }
 			}
 		}
 		if (iFd == -1)
 			{ for (iSC = 0; iSC < 960; iSC++) { lSum+=sMusic[iSC]; } }
-				else { WriteCharByChar (iFd, sMusic, 960); }
+				else if (WriteCharByChar (iFd, sMusic, 960) != 0)
+					{ return (-1); }
 	}
 
 /*** PoP1 = 2302/2303; PoP2 = 12025 ***/
@@ -540,7 +579,8 @@ int ChecksumOrWrite (int iFd)
 	{
 		if (iFd == -1)
 			{ lSum = lSum + sEndCode[0] + sEndCode[1]; }
-				else { WriteCharByChar (iFd, sEndCode, 2); }
+				else if (WriteCharByChar (iFd, sEndCode, 2) != 0)
+					{ return (-1); }
 	}
 
 /*** PoP1 = 2304/2305; PoP2 = 12025 ***/
@@ -556,27 +596,44 @@ void SavePLV (char *sFileName)
 	int iFd;
 	int iTemp;
 	unsigned int iHex;
+	size_t iFileNameLength;
+	mode_t iFileMode;
+	struct stat stFile;
+	int iError;
+	char sTempFile[MAX_FILE + 32];
 	char sToWrite[MAX_TOWRITE + 2];
 	char sToTemp[MAX_TOWRITE + 2];
 
-	/*** Open file. ***/
-	iFd = open (sFileName, O_WRONLY|O_TRUNC|O_CREAT|O_BINARY, 0600);
-	if (iFd == -1)
+	iFd = -1;
+	sTempFile[0] = '\0';
+	iFileNameLength = strlen (sFileName);
+	if (iFileNameLength + sizeof (".tmp.XXXXXX") > sizeof (sTempFile))
 	{
-		printf ("[FAILED] Could not create level file: %s!\n", strerror (errno));
-		exit (EXIT_ERROR);
+		errno = ENAMETOOLONG;
+		goto save_failed;
 	}
+	snprintf (sTempFile, sizeof (sTempFile), "%s.tmp.XXXXXX", sFileName);
+	iFileMode = 0600;
+	if (stat (sFileName, &stFile) == 0)
+	{
+		if (S_ISREG (stFile.st_mode))
+			{ iFileMode = stFile.st_mode & 07777; }
+	} else if (errno != ENOENT) { goto save_failed; }
 
-	WriteCharByChar (iFd, sMagicID, 7);
-	WriteCharByChar (iFd, sPOPVersion, 1);
-	WriteCharByChar (iFd, sPLVVersion, 1);
-	WriteCharByChar (iFd, sLevelNumber, 1);
-	WriteCharByChar (iFd, sNumberOfFields, 4);
-	WriteCharByChar (iFd, sLevelSize, 4);
+	iFd = mkstemp (sTempFile);
+	if (iFd == -1) { goto save_failed; }
+	if ((fchmod (iFd, iFileMode) != 0) ||
+		(WriteCharByChar (iFd, sMagicID, 7) != 0) ||
+		(WriteCharByChar (iFd, sPOPVersion, 1) != 0) ||
+		(WriteCharByChar (iFd, sPLVVersion, 1) != 0) ||
+		(WriteCharByChar (iFd, sLevelNumber, 1) != 0) ||
+		(WriteCharByChar (iFd, sNumberOfFields, 4) != 0) ||
+		(WriteCharByChar (iFd, sLevelSize, 4) != 0))
+		{ goto save_failed; }
 	snprintf (sToWrite, MAX_TOWRITE, "%c", ChecksumOrWrite (-1));
-	write (iFd, sToWrite, 1);
+	if (WriteAll (iFd, sToWrite, 1) != 0) { goto save_failed; }
 
-	ChecksumOrWrite (iFd);
+	if (ChecksumOrWrite (iFd) == -1) { goto save_failed; }
 
 	iHex = 0;
 	snprintf (sToTemp, MAX_TOWRITE, "%08x", WriteUserData (-1, 2));
@@ -586,12 +643,30 @@ void SavePLV (char *sFileName)
 			sToTemp[7 - (2 * iTemp)]);
 		sscanf (sToWrite, "%x", &iHex);
 		snprintf (sToWrite, MAX_TOWRITE, "%c", iHex);
-		write (iFd, sToWrite, 1);
+		if (WriteAll (iFd, sToWrite, 1) != 0) { goto save_failed; }
 	}
 
-	WriteUserData (iFd, 1);
+	if (WriteUserData (iFd, 1) == -1) { goto save_failed; }
+	if (fsync (iFd) != 0) { goto save_failed; }
+	if (close (iFd) != 0)
+	{
+		iFd = -1;
+		goto save_failed;
+	}
+	iFd = -1;
+	if (rename (sTempFile, sFileName) != 0) { goto save_failed; }
+	sTempFile[0] = '\0';
 
-	close (iFd);
+	goto save_succeeded;
+
+save_failed:
+	iError = errno;
+	if (iFd != -1) { close (iFd); }
+	if (sTempFile[0] != '\0') { unlink (sTempFile); }
+	printf ("[FAILED] Could not save level file: %s!\n", strerror (iError));
+	exit (EXIT_ERROR);
+
+save_succeeded:
 
 	if (iEditPoP != 2)
 	{
@@ -627,11 +702,16 @@ int WriteUserData (int iFd, int iType)
 	for (iTemp = 1; iTemp <= iInformationNr; iTemp++)
 	{
 		snprintf (sToWrite, MAX_TOWRITE, "%s", sInformation[iTemp][0]);
-		if (iType == 1) { write (iFd, sToWrite, strlen (sToWrite)); }
-			else { iChars += strlen (sToWrite); }
+		if (iType == 1)
+		{
+			if (WriteAll (iFd, sToWrite, strlen (sToWrite)) != 0)
+				{ return (-1); }
+		} else { iChars += strlen (sToWrite); }
 		snprintf (sToWrite, MAX_TOWRITE, "%c", 0x00);
-		if (iType == 1) { write (iFd, sToWrite, 1); }
-			else { iChars += 1; }
+		if (iType == 1)
+		{
+			if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
+		} else { iChars += 1; }
 		if (strcmp (sInformation[iTemp][0], "Editor Name") == 0)
 		{
 			snprintf (sToWrite, MAX_TOWRITE, "%s", EDITOR_NAME);
@@ -653,27 +733,26 @@ int WriteUserData (int iFd, int iType)
 		{
 			snprintf (sToWrite, MAX_TOWRITE, "%s", sInformation[iTemp][1]);
 		}
-		if (iType == 1) { write (iFd, sToWrite, strlen (sToWrite)); }
-			else { iChars += strlen (sToWrite); }
+		if (iType == 1)
+		{
+			if (WriteAll (iFd, sToWrite, strlen (sToWrite)) != 0)
+				{ return (-1); }
+		} else { iChars += strlen (sToWrite); }
 		snprintf (sToWrite, MAX_TOWRITE, "%c", 0x00);
-		if (iType == 1) { write (iFd, sToWrite, 1); }
-			else { iChars += 1; }
+		if (iType == 1)
+		{
+			if (WriteAll (iFd, sToWrite, 1) != 0) { return (-1); }
+		} else { iChars += 1; }
 	}
 
 	return (iChars);
 }
 /*****************************************************************************/
-void WriteCharByChar (int iFd, unsigned char *sString, int iLength)
+int WriteCharByChar (int iFd, unsigned char *sString, int iLength)
 /*****************************************************************************/
 {
-	int iTemp;
-	char sToWrite[MAX_TOWRITE + 2];
-
-	for (iTemp = 0; iTemp < iLength; iTemp++)
-	{
-		snprintf (sToWrite, MAX_TOWRITE, "%c", sString[iTemp]);
-		write (iFd, sToWrite, 1);
-	}
+	if (iLength < 0) { return (-1); }
+	return (WriteAll (iFd, sString, (size_t)iLength));
 }
 /*****************************************************************************/
 int AddCharByChar (unsigned char *sTo, int iToSize,

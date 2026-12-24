@@ -2155,7 +2155,7 @@ void CallSave (int iJustXML);
 int ChecksumOrWrite (int iFd);
 void SavePLV (char *sFileName);
 int WriteUserData (int iFd, int iType);
-void WriteCharByChar (int iFd, unsigned char *sString, int iLength);
+int WriteCharByChar (int iFd, unsigned char *sString, int iLength);
 int AddCharByChar (unsigned char *sTo, int iToSize,
 	unsigned char *sString, int iLength);
 void ShowUsage (void);

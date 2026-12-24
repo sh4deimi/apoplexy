@@ -5,7 +5,9 @@ int apoplexy_editor_main (int argc, char *argv[]);
 #undef main
 
 #include <stdio.h>
+#include <signal.h>
 #include <stdlib.h>
+#include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -81,6 +83,54 @@ static int ExpectLoadRejected (char *sPath, const char *sCase)
 	if (!WIFEXITED (iStatus) || (WEXITSTATUS (iStatus) != EXIT_ERROR))
 	{
 		fprintf (stderr, "PLV loader did not reject %s\n", sCase);
+		return (0);
+	}
+	return (1);
+}
+
+static int TestAtomicSaveFailure (char *sPath)
+{
+	pid_t iChild;
+	struct rlimit stLimit;
+	int iStatus;
+
+	iChild = fork();
+	if (iChild == -1)
+	{
+		perror ("fork");
+		return (0);
+	}
+	if (iChild == 0)
+	{
+		(void)freopen ("/dev/null", "w", stdout);
+		if (signal (SIGXFSZ, SIG_IGN) == SIG_ERR)
+			{ _exit (2); }
+		if (getrlimit (RLIMIT_FSIZE, &stLimit) != 0)
+			{ _exit (2); }
+		stLimit.rlim_cur = (stLimit.rlim_max == RLIM_INFINITY ||
+			stLimit.rlim_max > 8) ? 8 : stLimit.rlim_max;
+		if (setrlimit (RLIMIT_FSIZE, &stLimit) != 0)
+			{ _exit (2); }
+		SavePLV (sPath);
+		_exit (0);
+	}
+	if (waitpid (iChild, &iStatus, 0) != iChild)
+	{
+		perror ("waitpid");
+		return (0);
+	}
+	if (!WIFEXITED (iStatus) || (WEXITSTATUS (iStatus) != EXIT_ERROR))
+	{
+		fprintf (stderr, "PLV save did not report the injected write failure\n");
+		return (0);
+	}
+	iEditPoP = 1;
+	iRooms = 24;
+	LoadPLV (sPath);
+	if ((iThingA[1][0] != 1) || (iModifierA[1][0][1] != 5) ||
+		(iThingA[24][29] != 3) || (iModifierA[24][29][1] != 2))
+	{
+		fprintf (stderr, "failed PLV save damaged the existing level\n");
 		return (0);
 	}
 	return (1);
@@ -242,6 +292,7 @@ int main (void)
 		iResult = 1;
 	}
 
+	if (!TestAtomicSaveFailure (sPath)) { iResult = 1; }
 	if (!TestMalformedFixture (sPath, "truncated PLV header", 1))
 		{ iResult = 1; }
 	if (!TestMalformedFixture (sPath, "truncated PLV payload", 2))
