@@ -600,21 +600,39 @@ void SavePLV (char *sFileName)
 	mode_t iFileMode;
 	struct stat stFile;
 	int iError;
-	char sTempFile[MAX_FILE + 32];
+	int iStatResult;
+	int iTempCreated;
+	char *sResolvedFile;
+	const char *sTargetFile;
+	char sTempFile[PATH_MAX + 32];
 	char sToWrite[MAX_TOWRITE + 2];
 	char sToTemp[MAX_TOWRITE + 2];
 
 	iFd = -1;
+	iTempCreated = 0;
+	sResolvedFile = NULL;
+	sTargetFile = sFileName;
 	sTempFile[0] = '\0';
-	iFileNameLength = strlen (sFileName);
+	iStatResult = lstat (sFileName, &stFile);
+	if (iStatResult == 0)
+	{
+		if (S_ISLNK (stFile.st_mode))
+		{
+			sResolvedFile = realpath (sFileName, NULL);
+			if (sResolvedFile == NULL) { goto save_failed; }
+			sTargetFile = sResolvedFile;
+		}
+	} else if (errno != ENOENT) { goto save_failed; }
+
+	iFileNameLength = strlen (sTargetFile);
 	if (iFileNameLength + sizeof (".tmp.XXXXXX") > sizeof (sTempFile))
 	{
 		errno = ENAMETOOLONG;
 		goto save_failed;
 	}
-	snprintf (sTempFile, sizeof (sTempFile), "%s.tmp.XXXXXX", sFileName);
+	snprintf (sTempFile, sizeof (sTempFile), "%s.tmp.XXXXXX", sTargetFile);
 	iFileMode = 0600;
-	if (stat (sFileName, &stFile) == 0)
+	if (stat (sTargetFile, &stFile) == 0)
 	{
 		if (S_ISREG (stFile.st_mode))
 			{ iFileMode = stFile.st_mode & 07777; }
@@ -622,6 +640,7 @@ void SavePLV (char *sFileName)
 
 	iFd = mkstemp (sTempFile);
 	if (iFd == -1) { goto save_failed; }
+	iTempCreated = 1;
 	if ((fchmod (iFd, iFileMode) != 0) ||
 		(WriteCharByChar (iFd, sMagicID, 7) != 0) ||
 		(WriteCharByChar (iFd, sPOPVersion, 1) != 0) ||
@@ -654,15 +673,21 @@ void SavePLV (char *sFileName)
 		goto save_failed;
 	}
 	iFd = -1;
-	if (rename (sTempFile, sFileName) != 0) { goto save_failed; }
-	sTempFile[0] = '\0';
+	if (rename (sTempFile, sTargetFile) != 0) { goto save_failed; }
+	iTempCreated = 0;
+	if (sResolvedFile != NULL)
+	{
+		free (sResolvedFile);
+		sResolvedFile = NULL;
+	}
 
 	goto save_succeeded;
 
 save_failed:
 	iError = errno;
 	if (iFd != -1) { close (iFd); }
-	if (sTempFile[0] != '\0') { unlink (sTempFile); }
+	if (iTempCreated != 0) { unlink (sTempFile); }
+	if (sResolvedFile != NULL) { free (sResolvedFile); }
 	printf ("[FAILED] Could not save level file: %s!\n", strerror (iError));
 	exit (EXIT_ERROR);
 
