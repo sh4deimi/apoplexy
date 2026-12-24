@@ -7,7 +7,10 @@
 CC ?= gcc
 CFLAGS ?= -O2 -Wno-unused-result -std=c99 -g -pedantic -Wall -Wextra \
 	-Wshadow -Wpointer-arith -Wcast-qual -Wstrict-prototypes \
-	-Wmissing-prototypes -Wno-format-truncation -Wno-stringop-overflow
+	-Wmissing-prototypes $(COMPILER_WARNING_FLAGS)
+COMPILER_WARNING_FLAGS = $(shell $(CC) --version 2>/dev/null | \
+	grep -qi clang && echo -Wno-c11-extensions || \
+	echo -Wno-format-truncation -Wno-stringop-overflow)
 SDL_CFLAGS := $(shell sdl2-config --cflags)
 SDL_LIBS := $(shell sdl2-config --libs)
 LDLIBS ?= -lSDL2_ttf -lSDL2_image -lm -lcurl -lzip
@@ -37,10 +40,15 @@ all: ../apoplexy
 
 check:
 	@set -eu; \
-	test_binary=$$(mktemp); \
-	trap 'rm -f "$$test_binary"' EXIT; \
+	test_dir=$$(mktemp -d); \
+	trap 'rm -f "$$test_dir/snes-bytes" "$$test_dir/plv-roundtrip"; \
+		rmdir "$$test_dir"' EXIT; \
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_snes_bytes.c \
-		formats/snes_bytes.c -o "$$test_binary"; \
-	"$$test_binary"
+		formats/snes_bytes.c -o "$$test_dir/snes-bytes"; \
+	"$$test_dir/snes-bytes"; \
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SDL_CFLAGS) \
+		tests/test_plv_roundtrip.c rendering/cache.c formats/snes_bytes.c \
+		-o "$$test_dir/plv-roundtrip" $(LDFLAGS) $(SDL_LIBS) $(LDLIBS); \
+	"$$test_dir/plv-roundtrip"
 
 .PHONY: all check

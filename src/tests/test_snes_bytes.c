@@ -22,7 +22,7 @@ int main (void)
 			if (iValue != iExpected)
 			{
 				fprintf (stderr, "encode mismatch for %02x %02x\n",
-					iRight, iLeft);
+					(unsigned int)iRight, (unsigned int)iLeft);
 				return (1);
 			}
 
@@ -30,7 +30,7 @@ int main (void)
 			if ((iOutRight != iRight) || (iOutLeft != iLeft))
 			{
 				fprintf (stderr, "round-trip mismatch for %02x %02x\n",
-					iRight, iLeft);
+					(unsigned int)iRight, (unsigned int)iLeft);
 				return (1);
 			}
 		}

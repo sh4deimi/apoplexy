@@ -25,7 +25,7 @@ Override build settings when needed, for example:
 make -C src CC=clang CFLAGS="-O2 -std=c99 -Wall -Wextra"
 ```
 
-Run the focused SNES signed-word conversion tests with:
+Run the SNES byte conversion and PoP1 PLV save/load round-trip tests with:
 
 ```sh
 make -C src check

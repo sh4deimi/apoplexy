@@ -299,7 +299,7 @@ void CheckLatest (void)
 		 * authenticated with given CA certificates!". This may be related to
 		 * the (old?) cURL version.
 		 */
-		curl_easy_setopt (curl, CURLOPT_SSL_VERIFYPEER, 0);
+		curl_easy_setopt (curl, CURLOPT_SSL_VERIFYPEER, 0L);
 		/*** Without this, the connect timeout will be 300 seconds. ***/
 		curl_easy_setopt (curl, CURLOPT_CONNECTTIMEOUT, 3L);
 		res = curl_easy_perform (curl);
