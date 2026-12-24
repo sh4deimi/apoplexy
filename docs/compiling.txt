@@ -5,7 +5,9 @@ Prerequisites:
 - libcurl4-openssl-dev
 - libzip-dev
 
-$ make
+From the repository root:
+
+$ make -C src
 
 ===[Windows]===================================================================
 

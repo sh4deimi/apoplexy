@@ -300,7 +300,6 @@ SDL_Color color_tooltip = {0xc7, 0xff, 0xc7, 255};
 SDL_Color color_cc = {0xcc, 0xcc, 0xcc, 255};
 SDL_Color color_melrose = {0x99, 0x99, 0xff, 255};
 SDL_Rect offset;
-SDL_Surface *message;
 SDL_Texture *messaget;
 #define TEXT_TEXTURE_CACHE_SIZE 128
 struct TextTextureCacheEntry
@@ -26138,7 +26137,6 @@ void CustomRenderCopy (SDL_Texture* src, char *srcn, SDL_Rect* srcrect,
 {
 	SDL_Rect stuff;
 	int iW, iH;
-	char srcnpart[100];
 
 	if (GetTextureDimensions (src, &iW, &iH) == 0) { return; }
 	if (strcmp (srcn, "spriteflamed1") == 0) { iW = iW / 9; }
@@ -26169,12 +26167,8 @@ void CustomRenderCopy (SDL_Texture* src, char *srcn, SDL_Rect* srcrect,
 	if (strcmp (srcn, "imgtooltip") == 0) { iH = iTooltipHeight; }
 
 	/*** backgrounds ***/
-	strncpy (srcnpart, srcn, 6);
-	srcnpart[6] = '\0';
-	if (strcmp (srcnpart, "ruinsb") == 0) { iW = 64; iH = 126; }
-	strncpy (srcnpart, srcn, 7);
-	srcnpart[7] = '\0';
-	if (strcmp (srcnpart, "templeb") == 0) { iW = 64; iH = 126; }
+	if (strncmp (srcn, "ruinsb", 6) == 0) { iW = 64; iH = 126; }
+	if (strncmp (srcn, "templeb", 7) == 0) { iW = 64; iH = 126; }
 
 	if (strcmp (srcn, "map message") == 0)
 	{
@@ -32495,6 +32489,8 @@ void CenterNumber (SDL_Renderer *screen, int iNumber, int iX, int iY,
 /*****************************************************************************/
 {
 	char sText[MAX_TEXT + 2];
+	int iCached;
+	int iWidth, iHeight;
 
 	if (iHex == 0)
 	{
@@ -32502,8 +32498,9 @@ void CenterNumber (SDL_Renderer *screen, int iNumber, int iX, int iY,
 	} else {
 		snprintf (sText, MAX_TEXT, "%02X", iNumber);
 	}
-	message = TTF_RenderText_Shaded (font3, sText, fore, back);
-	messaget = SDL_CreateTextureFromSurface (screen, message);
+	messaget = GetTextTexture (screen, font3, sText, fore, back,
+		&iCached, &iWidth, &iHeight);
+	if (messaget == NULL) { return; }
 	if (iHex == 0)
 	{
 		if ((iNumber >= 0) && (iNumber <= 9))
@@ -32518,9 +32515,9 @@ void CenterNumber (SDL_Renderer *screen, int iNumber, int iX, int iY,
 		offset.x = iX + 14;
 	}
 	offset.y = iY - 1;
-	offset.w = message->w; offset.h = message->h;
+	offset.w = iWidth; offset.h = iHeight;
 	CustomRenderCopy (messaget, "message", NULL, screen, &offset);
-	DestroyTexture (messaget); SDL_FreeSurface (message);
+	if (iCached == 0) { DestroyTexture (messaget); }
 }
 /*****************************************************************************/
 int IntsToHexToSSLittleEndian (int iHexRight, int iHexLeft)
