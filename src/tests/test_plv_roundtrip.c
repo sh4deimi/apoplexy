@@ -90,7 +90,9 @@ static int TestMalformedFixture (const char *sValidPath, const char *sCase,
 	int iMode)
 {
 	char sPath[] = "/tmp/apoplexy-plv-bad-XXXXXX";
+	unsigned char arUserData[88];
 	unsigned char cInvalid;
+	unsigned char arUserDataCount[4];
 	int iFd;
 	int iResult;
 	off_t iUserDataCountOffset;
@@ -131,10 +133,36 @@ static int TestMalformedFixture (const char *sValidPath, const char *sCase,
 			iResult = (pwrite (iFd, &cInvalid, 1, 19) == 1);
 			break;
 		case 5:
-			iUserDataCountOffset = 19 + 2304;
+			iUserDataCountOffset = 19 + 2305;
 			cInvalid = 0xff;
 			iResult = (pwrite (iFd, &cInvalid, 1,
 				iUserDataCountOffset) == 1);
+			break;
+		case 6:
+			iUserDataCountOffset = 19 + 2305;
+			arUserDataCount[0] = 88;
+			arUserDataCount[1] = 0;
+			arUserDataCount[2] = 0;
+			arUserDataCount[3] = 0;
+			memset (arUserData, 0, sizeof (arUserData));
+			iResult = (pwrite (iFd, arUserDataCount, 4,
+				iUserDataCountOffset) == 4);
+			if (iResult != 0)
+				{ iResult = (pwrite (iFd, arUserData, sizeof (arUserData),
+					iUserDataCountOffset + 4) == (ssize_t)sizeof (arUserData)); }
+			break;
+		case 7:
+			iUserDataCountOffset = 19 + 2305;
+			arUserDataCount[0] = 1;
+			arUserDataCount[1] = 0;
+			arUserDataCount[2] = 0;
+			arUserDataCount[3] = 0;
+			cInvalid = 'x';
+			iResult = (pwrite (iFd, arUserDataCount, 4,
+				iUserDataCountOffset) == 4);
+			if (iResult != 0)
+				{ iResult = (pwrite (iFd, &cInvalid, 1,
+					iUserDataCountOffset + 4) == 1); }
 			break;
 		default:
 			iResult = 0;
@@ -178,7 +206,7 @@ int main (void)
 	sPOPVersion[0] = 1;
 	sPLVVersion[0] = 1;
 	sLevelNumber[0] = 4;
-	sLevelSize[0] = 0x00;
+	sLevelSize[0] = 0x01;
 	sLevelSize[1] = 0x09;
 	sLevelSize[2] = 0x00;
 	sLevelSize[3] = 0x00;
@@ -223,6 +251,10 @@ int main (void)
 	if (!TestMalformedFixture (sPath, "PLV checksum mismatch", 4))
 		{ iResult = 1; }
 	if (!TestMalformedFixture (sPath, "oversized PLV user data", 5))
+		{ iResult = 1; }
+	if (!TestMalformedFixture (sPath, "excessive PLV user data fields", 6))
+		{ iResult = 1; }
+	if (!TestMalformedFixture (sPath, "incomplete PLV user data field", 7))
 		{ iResult = 1; }
 
 	unlink (sPath);

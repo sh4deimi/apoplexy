@@ -756,7 +756,7 @@ void LoadPLV (char *sFileName)
 	}
 
 	luChecksumOffset = 0;
-	luChecksumRemaining = luLevelSize - 1;
+	luChecksumRemaining = luLevelSize;
 	luChecksumSum = 0;
 	while (luChecksumRemaining > 0)
 	{
