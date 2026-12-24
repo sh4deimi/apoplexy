@@ -136,6 +136,39 @@ static int TestAtomicSaveFailure (char *sPath)
 	return (1);
 }
 
+static int TestAtomicSaveThroughSymlink (char *sPath)
+{
+	char sLinkPath[] = "/tmp/apoplexy-plv-link-XXXXXX";
+	struct stat stLink;
+	int iFd;
+
+	iFd = mkstemp (sLinkPath);
+	if (iFd == -1)
+	{
+		perror ("mkstemp");
+		return (0);
+	}
+	if ((close (iFd) != 0) || (unlink (sLinkPath) != 0) ||
+		(symlink (sPath, sLinkPath) != 0))
+	{
+		perror ("create PLV symlink");
+		unlink (sLinkPath);
+		return (0);
+	}
+	SavePLV (sLinkPath);
+	if ((lstat (sLinkPath, &stLink) != 0) || !S_ISLNK (stLink.st_mode))
+	{
+		fprintf (stderr, "atomic PLV save replaced the symlink itself\n");
+		unlink (sLinkPath);
+		return (0);
+	}
+	unlink (sLinkPath);
+	iEditPoP = 1;
+	iRooms = 24;
+	LoadPLV (sPath);
+	return (1);
+}
+
 static int TestMalformedFixture (const char *sValidPath, const char *sCase,
 	int iMode)
 {
@@ -293,6 +326,7 @@ int main (void)
 	}
 
 	if (!TestAtomicSaveFailure (sPath)) { iResult = 1; }
+	if (!TestAtomicSaveThroughSymlink (sPath)) { iResult = 1; }
 	if (!TestMalformedFixture (sPath, "truncated PLV header", 1))
 		{ iResult = 1; }
 	if (!TestMalformedFixture (sPath, "truncated PLV payload", 2))
