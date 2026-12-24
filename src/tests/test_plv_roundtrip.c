@@ -6,12 +6,150 @@ int apoplexy_editor_main (int argc, char *argv[]);
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 int system (const char *sCommand)
 {
 	(void)sCommand;
 	return (0);
+}
+
+static int CopyFixture (const char *sSource, const char *sDestination)
+{
+	unsigned char arBuffer[4096];
+	ssize_t iRead;
+	int iSourceFd;
+	int iDestinationFd;
+
+	iSourceFd = open (sSource, O_RDONLY);
+	iDestinationFd = open (sDestination, O_WRONLY|O_TRUNC);
+	if ((iSourceFd == -1) || (iDestinationFd == -1))
+	{
+		if (iSourceFd != -1) { close (iSourceFd); }
+		if (iDestinationFd != -1) { close (iDestinationFd); }
+		return (0);
+	}
+	while ((iRead = read (iSourceFd, arBuffer, sizeof (arBuffer))) > 0)
+	{
+		ssize_t iWritten;
+		ssize_t iOffset;
+
+		iOffset = 0;
+		while (iOffset < iRead)
+		{
+			iWritten = write (iDestinationFd, &arBuffer[iOffset],
+				(size_t)(iRead - iOffset));
+			if (iWritten <= 0)
+			{
+				close (iSourceFd);
+				close (iDestinationFd);
+				return (0);
+			}
+			iOffset += iWritten;
+		}
+	}
+	close (iSourceFd);
+	close (iDestinationFd);
+	return (iRead == 0);
+}
+
+static int ExpectLoadRejected (char *sPath, const char *sCase)
+{
+	pid_t iChild;
+	int iStatus;
+
+	iChild = fork();
+	if (iChild == -1)
+	{
+		perror ("fork");
+		return (0);
+	}
+	if (iChild == 0)
+	{
+		(void)freopen ("/dev/null", "w", stdout);
+		iEditPoP = 1;
+		iRooms = 24;
+		LoadPLV (sPath);
+		_exit (0);
+	}
+	if (waitpid (iChild, &iStatus, 0) != iChild)
+	{
+		perror ("waitpid");
+		return (0);
+	}
+	if (!WIFEXITED (iStatus) || (WEXITSTATUS (iStatus) != EXIT_ERROR))
+	{
+		fprintf (stderr, "PLV loader did not reject %s\n", sCase);
+		return (0);
+	}
+	return (1);
+}
+
+static int TestMalformedFixture (const char *sValidPath, const char *sCase,
+	int iMode)
+{
+	char sPath[] = "/tmp/apoplexy-plv-bad-XXXXXX";
+	unsigned char cInvalid;
+	int iFd;
+	int iResult;
+	off_t iUserDataCountOffset;
+
+	iFd = mkstemp (sPath);
+	if (iFd == -1)
+	{
+		perror ("mkstemp");
+		return (0);
+	}
+	if (close (iFd) != 0 || !CopyFixture (sValidPath, sPath))
+	{
+		fprintf (stderr, "could not copy valid PLV fixture for %s\n", sCase);
+		unlink (sPath);
+		return (0);
+	}
+	iFd = open (sPath, O_WRONLY);
+	if (iFd == -1)
+	{
+		perror ("open");
+		unlink (sPath);
+		return (0);
+	}
+	switch (iMode)
+	{
+		case 1:
+			iResult = (ftruncate (iFd, 6) == 0);
+			break;
+		case 2:
+			iResult = (ftruncate (iFd, 100) == 0);
+			break;
+		case 3:
+			cInvalid = 0x08;
+			iResult = (pwrite (iFd, &cInvalid, 1, 15) == 1);
+			break;
+		case 4:
+			cInvalid = 0xff;
+			iResult = (pwrite (iFd, &cInvalid, 1, 19) == 1);
+			break;
+		case 5:
+			iUserDataCountOffset = 19 + 2304;
+			cInvalid = 0xff;
+			iResult = (pwrite (iFd, &cInvalid, 1,
+				iUserDataCountOffset) == 1);
+			break;
+		default:
+			iResult = 0;
+			break;
+	}
+	close (iFd);
+	if (iResult == 0)
+	{
+		fprintf (stderr, "could not corrupt PLV fixture for %s\n", sCase);
+		unlink (sPath);
+		return (0);
+	}
+	iResult = ExpectLoadRejected (sPath, sCase);
+	unlink (sPath);
+	return (iResult);
 }
 
 int main (void)
@@ -76,8 +214,19 @@ int main (void)
 		iResult = 1;
 	}
 
+	if (!TestMalformedFixture (sPath, "truncated PLV header", 1))
+		{ iResult = 1; }
+	if (!TestMalformedFixture (sPath, "truncated PLV payload", 2))
+		{ iResult = 1; }
+	if (!TestMalformedFixture (sPath, "invalid PLV level size", 3))
+		{ iResult = 1; }
+	if (!TestMalformedFixture (sPath, "PLV checksum mismatch", 4))
+		{ iResult = 1; }
+	if (!TestMalformedFixture (sPath, "oversized PLV user data", 5))
+		{ iResult = 1; }
+
 	unlink (sPath);
 	if (iResult == 0)
-		{ printf ("PoP1 PLV save/load round-trip passed.\n"); }
+		{ printf ("PoP1 PLV round-trip and malformed-file tests passed.\n"); }
 	return (iResult);
 }

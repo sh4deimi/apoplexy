@@ -1,5 +1,33 @@
 /* Level loading and format conversion. */
 /*****************************************************************************/
+static void ReadPLVField (int iFd, char *sField, int iSize,
+	unsigned char *sBuffer)
+/*****************************************************************************/
+{
+	int iLength;
+
+	if (iSize < 0)
+	{
+		printf ("[FAILED] Invalid size while reading PLV field %s!\n", sField);
+		close (iFd);
+		exit (EXIT_ERROR);
+	}
+	if (iSize == 0)
+	{
+		sBuffer[0] = '\0';
+		return;
+	}
+
+	iLength = ReadFromFile (iFd, sField, iSize, sBuffer);
+	if (iLength != iSize)
+	{
+		printf ("[FAILED] Truncated PLV file while reading %s: "
+			"expected %i bytes, got %i!\n", sField, iSize, iLength);
+		close (iFd);
+		exit (EXIT_ERROR);
+	}
+}
+/*****************************************************************************/
 void LoadPLV (char *sFileName)
 /*****************************************************************************/
 {
@@ -8,9 +36,16 @@ void LoadPLV (char *sFileName)
 	int iTile;
 	int iTemp;
 	int iTemp2;
+	int iCalculatedChecksum;
+	int iChecksumByte;
 	int iUD;
 	int iStatic;
 	int iDynamic;
+	unsigned long luChecksumOffset;
+	unsigned long luChecksumRemaining;
+	unsigned long luChecksumSum;
+	unsigned char sChecksumData[1024];
+	ssize_t iChecksumRead;
 	char sBinaryFore[9 + 2]; /*** 8 chars, plus \0 ***/
 	char sBinaryMod[9 + 2]; /*** 8 chars, plus \0 ***/
 	char sBinaryModMore[9 + 2]; /*** 8 chars, plus \0 ***/
@@ -54,25 +89,25 @@ void LoadPLV (char *sFileName)
 	}
 
 	/*** Check the Magic ID. ***/
-	ReadFromFile (iFd, "Magic ID", 7, sMagicID);
+	ReadPLVField (iFd, "Magic ID", 7, sMagicID);
 	snprintf (sString, MAX_DATA, "%s", sMagicID);
 	if (strcmp (sString, "POP_LVL") != 0)
 	{ printf ("[FAILED] This is not a POP level!\n"); exit (EXIT_ERROR); }
 
 	/*** Check the POP Version. ***/
-	ReadFromFile (iFd, "POP Version", 1, sPOPVersion);
+	ReadPLVField (iFd, "POP Version", 1, sPOPVersion);
 	if ((iEditPoP == 1) && (sPOPVersion[0] != 0x01))
 		{ printf ("[FAILED] This is not a PoP1 level!\n"); exit (EXIT_ERROR); }
 	if ((iEditPoP == 2) && (sPOPVersion[0] != 0x02))
 		{ printf ("[FAILED] This is not a PoP2 level!\n"); exit (EXIT_ERROR); }
 
 	/*** Check the PLV Version. ***/
-	ReadFromFile (iFd, "PLV Version", 1, sPLVVersion);
+	ReadPLVField (iFd, "PLV Version", 1, sPLVVersion);
 	if ((sPLVVersion[0] != 0x01) && (iDebug == 1))
 	{ printf ("[ INFO ] Strange version detected: %02x\n", sPLVVersion[0]); }
 
 	/*** Load the level number. ***/
-	ReadFromFile (iFd, "Level Number", 1, sLevelNumber);
+	ReadPLVField (iFd, "Level Number", 1, sLevelNumber);
 	if (iEditPoP == 1)
 	{
 		snprintf (sString, MAX_DATA, "%02x", sLevelNumber[0]);
@@ -92,7 +127,7 @@ void LoadPLV (char *sFileName)
 	}
 
 	/*** Load the number of fields. ***/
-	ReadFromFile (iFd, "Number Of Fields", 4, sNumberOfFields);
+	ReadPLVField (iFd, "Number Of Fields", 4, sNumberOfFields);
 	snprintf (sString, MAX_DATA, "%02x%02x%02x%02x", sNumberOfFields[3],
 		sNumberOfFields[2], sNumberOfFields[1], sNumberOfFields[0]);
 	luNumber = strtoul (sString, NULL, 16);
@@ -103,7 +138,7 @@ void LoadPLV (char *sFileName)
 	}
 
 	/*** Load the level size. ***/
-	ReadFromFile (iFd, "Level Size", 4, sLevelSize);
+	ReadPLVField (iFd, "Level Size", 4, sLevelSize);
 	snprintf (sString, MAX_DATA, "%02x%02x%02x%02x", sLevelSize[3],
 		sLevelSize[2], sLevelSize[1], sLevelSize[0]);
 	luLevelSize = strtoul (sString, NULL, 16);
@@ -119,7 +154,7 @@ void LoadPLV (char *sFileName)
 	}
 
 	/*** Load the checksum. ***/
-	ReadFromFile (iFd, "Checksum", 1, sChecksum);
+	ReadPLVField (iFd, "Checksum", 1, sChecksum);
 
 	/*** Load the level foreground and modifier. ***/
 	snprintf (sForegrounds, 100, "%s", "");
@@ -127,8 +162,8 @@ void LoadPLV (char *sFileName)
 	if (iEditPoP == 1)
 		{ iForeSize = 720; iModiSize = 720; }
 			else { iForeSize = 960; iModiSize = 3840; }
-	ReadFromFile (iFd, "Level Foreground", iForeSize, sLevelForeground);
-	ReadFromFile (iFd, "Level Modifier", iModiSize, sLevelModifier);
+	ReadPLVField (iFd, "Level Foreground", iForeSize, sLevelForeground);
+	ReadPLVField (iFd, "Level Modifier", iModiSize, sLevelModifier);
 	for (iRoom = 1; iRoom <= iRooms; iRoom++)
 	{
 		if (iDebug == 1) { printf ("\nRoom %i:\n\n", iRoom); }
@@ -242,10 +277,10 @@ void LoadPLV (char *sFileName)
 	/*** Load first and second door events. ***/
 	if (iEditPoP == 1)
 	{
-		ReadFromFile (iFd, "First Door Events", 256, sFirstDoorEvents);
-		ReadFromFile (iFd, "Second Door Events", 256, sSecondDoorEvents);
+		ReadPLVField (iFd, "First Door Events", 256, sFirstDoorEvents);
+		ReadPLVField (iFd, "Second Door Events", 256, sSecondDoorEvents);
 	} else {
-		ReadFromFile (iFd, "PoP2 Door Events", 1280, sPoP2DoorEvents);
+		ReadPLVField (iFd, "PoP2 Door Events", 1280, sPoP2DoorEvents);
 
 		for (iTemp = 0; iTemp < 256; iTemp++)
 		{
@@ -288,7 +323,7 @@ void LoadPLV (char *sFileName)
 	}
 
 	/*** Load the room links. ***/
-	ReadFromFile (iFd, "Room Links", iRoomLinks, sRoomLinks);
+	ReadPLVField (iFd, "Room Links", iRoomLinks, sRoomLinks);
 	for (iTemp = 0; iTemp < iRoomLinks; iTemp+=4)
 	{
 		iRoomConnections[(iTemp / 4) + 1][1] =
@@ -310,7 +345,7 @@ void LoadPLV (char *sFileName)
 	if (iEditPoP == 1)
 	{
 		/*** Load Unknown I. ***/
-		ReadFromFile (iFd, "Unknown I", 64, sUnknownI);
+		ReadPLVField (iFd, "Unknown I", 64, sUnknownI);
 		/*** We want remapped modifiers in all 24 rooms. ***/
 		sUnknownI[0] = 0x18;
 
@@ -328,12 +363,12 @@ void LoadPLV (char *sFileName)
 			iNrPlayers = 1;
 		}
 	} else {
-		ReadFromFile (iFd, "Last Room", 1, sLastRoom);
-		ReadFromFile (iFd, "JEFF", 4, sJEFF);
-		ReadFromFile (iFd, "Level Type", 1, sLevelTypeC);
-		ReadFromFile (iFd, "Unknown I", 1, sUnknownI);
-		ReadFromFile (iFd, "Level Number Events", 1, sLevelInit);
-		ReadFromFile (iFd, "Extra Resources", 24, sExtraImgResources);
+		ReadPLVField (iFd, "Last Room", 1, sLastRoom);
+		ReadPLVField (iFd, "JEFF", 4, sJEFF);
+		ReadPLVField (iFd, "Level Type", 1, sLevelTypeC);
+		ReadPLVField (iFd, "Unknown I", 1, sUnknownI);
+		ReadPLVField (iFd, "Level Number Events", 1, sLevelInit);
+		ReadPLVField (iFd, "Extra Resources", 24, sExtraImgResources);
 
 		if (iDebug == 1)
 		{
@@ -348,7 +383,7 @@ void LoadPLV (char *sFileName)
 	}
 
 	/*** Load Start Position (P1). ***/
-	ReadFromFile (iFd, "Start Position", 3, sStartPosition);
+	ReadPLVField (iFd, "Start Position", 3, sStartPosition);
 
 	/*** player(s) ***/
 	for (iLoopPlayer = 1; iLoopPlayer <= 8; iLoopPlayer++)
@@ -475,24 +510,24 @@ void LoadPLV (char *sFileName)
 		switch ((int)luLevelNr)
 		{
 			case 15: /*** potions level ***/
-				ReadFromFile (iFd, "Unknown II and III", 3, sUnknownIIandIII); break;
+				ReadPLVField (iFd, "Unknown II and III", 3, sUnknownIIandIII); break;
 			default:
-				ReadFromFile (iFd, "Unknown II and III", 4, sUnknownIIandIII); break;
+				ReadPLVField (iFd, "Unknown II and III", 4, sUnknownIIandIII); break;
 		}
-		ReadFromFile (iFd, "Guard Locations", iRooms, sGuardLocations);
-		ReadFromFile (iFd, "Guard Directions", iRooms, sGuardDirections);
-		ReadFromFile (iFd, "Unknown IVa and IVb", 48, sUnknownIVaandIVb);
-		ReadFromFile (iFd, "Guard Skills", iRooms, sGuardSkills);
-		ReadFromFile (iFd, "Unknown IVc", 24, sUnknownIVc);
-		ReadFromFile (iFd, "Guard Colors", iRooms, sGuardColors);
-		ReadFromFile (iFd, "Unknown IVd", 16, sUnknownIVd);
+		ReadPLVField (iFd, "Guard Locations", iRooms, sGuardLocations);
+		ReadPLVField (iFd, "Guard Directions", iRooms, sGuardDirections);
+		ReadPLVField (iFd, "Unknown IVa and IVb", 48, sUnknownIVaandIVb);
+		ReadPLVField (iFd, "Guard Skills", iRooms, sGuardSkills);
+		ReadPLVField (iFd, "Unknown IVc", 24, sUnknownIVc);
+		ReadPLVField (iFd, "Guard Colors", iRooms, sGuardColors);
+		ReadPLVField (iFd, "Unknown IVd", 16, sUnknownIVd);
 	} else {
-		ReadFromFile (iFd, "Unknown II", 3, sUnknownII);
-		ReadFromFile (iFd, "Level Guard Type", 1, sLevelGuardTypeC);
-		ReadFromFile (iFd, "Static Guards", iRooms * 116, sStaticGuards);
-		ReadFromFile (iFd, "Check Points", 18, sCheckPoints);
-		ReadFromFile (iFd, "Dynamic Guards", iRooms * 34, sDynamicGuards);
-		ReadFromFile (iFd, "Music", iRooms * 30, sMusic);
+		ReadPLVField (iFd, "Unknown II", 3, sUnknownII);
+		ReadPLVField (iFd, "Level Guard Type", 1, sLevelGuardTypeC);
+		ReadPLVField (iFd, "Static Guards", iRooms * 116, sStaticGuards);
+		ReadPLVField (iFd, "Check Points", 18, sCheckPoints);
+		ReadPLVField (iFd, "Dynamic Guards", iRooms * 34, sDynamicGuards);
+		ReadPLVField (iFd, "Music", iRooms * 30, sMusic);
 
 		for (iTemp = 0; iTemp < iRooms; iTemp++)
 		{
@@ -596,7 +631,7 @@ void LoadPLV (char *sFileName)
 	if (iEditPoP == 1)
 	{
 		/*** Load and display the end code. ***/
-		ReadFromFile (iFd, "End Code", 2, sEndCode);
+		ReadPLVField (iFd, "End Code", 2, sEndCode);
 		snprintf (sString, MAX_DATA, "%02x%02x", sEndCode[0], sEndCode[1]);
 		if (iDebug == 1)
 		{
@@ -720,16 +755,53 @@ void LoadPLV (char *sFileName)
 		}
 	}
 
+	luChecksumOffset = 0;
+	luChecksumRemaining = luLevelSize - 1;
+	luChecksumSum = 0;
+	while (luChecksumRemaining > 0)
+	{
+		size_t iChecksumChunk;
+
+		iChecksumChunk = (luChecksumRemaining < sizeof (sChecksumData)) ?
+			(size_t)luChecksumRemaining : sizeof (sChecksumData);
+		iChecksumRead = pread (iFd, sChecksumData, iChecksumChunk,
+			(off_t)(19 + luChecksumOffset));
+		if (iChecksumRead <= 0)
+		{
+			printf ("[FAILED] Could not read PLV data for checksum validation!\n");
+			close (iFd);
+			exit (EXIT_ERROR);
+		}
+		for (iChecksumByte = 0; iChecksumByte < iChecksumRead; iChecksumByte++)
+			{ luChecksumSum += sChecksumData[iChecksumByte]; }
+		luChecksumRemaining -= (unsigned long)iChecksumRead;
+		luChecksumOffset += (unsigned long)iChecksumRead;
+	}
+	iCalculatedChecksum = 255 - (int)(luChecksumSum % 256);
+	if ((unsigned char)iCalculatedChecksum != sChecksum[0])
+	{
+		printf ("[FAILED] PLV checksum mismatch: expected %02x, calculated %02x!\n",
+			sChecksum[0], (unsigned char)iCalculatedChecksum);
+		close (iFd);
+		exit (EXIT_ERROR);
+	}
+
 	/*** Read the user data. ***/
-	ReadFromFile (iFd, "User Data Count", 4, sUserDataCount);
+	ReadPLVField (iFd, "User Data Count", 4, sUserDataCount);
 	snprintf (sString, MAX_DATA, "%02x%02x%02x%02x", sUserDataCount[3],
 		sUserDataCount[2], sUserDataCount[1], sUserDataCount[0]);
 	luNumber = strtoul (sString, NULL, 16);
+	if (luNumber > sizeof (sUserData) - 1)
+	{
+		printf ("[FAILED] PLV user data is too large: %lu bytes!\n", luNumber);
+		close (iFd);
+		exit (EXIT_ERROR);
+	}
 	if (iDebug == 1)
 	{
 		printf ("[ INFO ] The user data count is: %lu\n", luNumber);
 	}
-	ReadFromFile (iFd, "User Data", (int)luNumber, sUserData);
+	ReadPLVField (iFd, "User Data", (int)luNumber, sUserData);
 	snprintf (sString, 100, "%s", "");
 	iInformationNr = 0;
 	iFieldOrValue = 0;
@@ -737,6 +809,13 @@ void LoadPLV (char *sFileName)
 	{
 		if (sUserData[iTemp] == '\0')
 		{
+			if (iInformationNr + 1 >=
+				(int)(sizeof (sInformation) / sizeof (sInformation[0])))
+			{
+				printf ("[FAILED] PLV contains too many user data fields!\n");
+				close (iFd);
+				exit (EXIT_ERROR);
+			}
 			snprintf (sInformation[iInformationNr + 1][iFieldOrValue], 100, "%s",
 				sString);
 			snprintf (sString, 100, "%s", "");
@@ -751,6 +830,12 @@ void LoadPLV (char *sFileName)
 			snprintf (sTemp, 100, "%s", sString);
 			snprintf (sString, 100, "%s%c", sTemp, sUserData[iTemp]);
 		}
+	}
+	if ((iFieldOrValue != 0) || (sString[0] != '\0'))
+	{
+		printf ("[FAILED] PLV user data ends with an incomplete field!\n");
+		close (iFd);
+		exit (EXIT_ERROR);
 	}
 	iUD = 0;
 	iTemp2 = 0;
