@@ -31,6 +31,7 @@
 #include <time.h>
 #include <errno.h>
 #include <dirent.h>
+#include <stdint.h>
 #if defined WIN32 || _WIN32 || WIN64 || _WIN64
 #include <windows.h>
 #undef PlaySound
@@ -2123,12 +2124,14 @@ int InitPopUpYN (int iYNText);
 void ShowPopUpYN (int iYNText);
 void DisplayText (int iStartX, int iStartY, int iFontSize,
 	char arText[9 + 2][MAX_TEXT + 2], int iLines, TTF_Font *font);
-void DisplayTextLine (int iStartX, int iStartY, char sText[MAX_TEXT + 2],
+void DisplayTextLine (int iStartX, int iStartY, const char *sText,
 	TTF_Font *font, SDL_Color fore, SDL_Color back, int iOnMap);
 SDL_Texture *GetTextTexture (SDL_Renderer *renderer, TTF_Font *font,
 	const char *text, SDL_Color fore, SDL_Color back, int *iCached,
 	int *iWidth, int *iHeight);
 void ClearTextTextureCache (void);
+void DestroyTexture (SDL_Texture *texture);
+int GetTextureDimensions (SDL_Texture *texture, int *iWidth, int *iHeight);
 void ShowPos (SDL_Rect loc, SDL_Rect dest, int iLocation,
 	SDL_Texture *img_first[2 + 2], SDL_Texture *img_second[2 + 2], char *sLbl);
 void ShowPosPoP2 (SDL_Rect loc, SDL_Rect dest, int iLocation,
@@ -11226,7 +11229,7 @@ void ShowImageBasic (SDL_Texture *img, int iX, int iY, char *sImageInfo,
 	SDL_Rect loc;
 	int iWidth, iHeight;
 
-	SDL_QueryTexture (img, NULL, NULL, &iWidth, &iHeight);
+	if (GetTextureDimensions (img, &iWidth, &iHeight) == 0) { return; }
 	loc.x = 0; loc.y = 0; loc.w = iWidth; loc.h = iHeight;
 	if (iXYScale == 0)
 	{
@@ -17974,7 +17977,7 @@ SDL_Texture *GetTextTexture (SDL_Renderer *renderer, TTF_Font *font,
 		}
 	}
 	if (textTextureCache[iCacheSlot].texture != NULL)
-		{ SDL_DestroyTexture (textTextureCache[iCacheSlot].texture); }
+		{ DestroyTexture (textTextureCache[iCacheSlot].texture); }
 	textTextureCache[iCacheSlot].renderer = renderer;
 	textTextureCache[iCacheSlot].font = font;
 	textTextureCache[iCacheSlot].fore = fore;
@@ -17998,7 +18001,7 @@ void ClearTextTextureCache (void)
 	{
 		if (textTextureCache[iCacheLoop].texture != NULL)
 		{
-			SDL_DestroyTexture (textTextureCache[iCacheLoop].texture);
+			DestroyTexture (textTextureCache[iCacheLoop].texture);
 			textTextureCache[iCacheLoop].texture = NULL;
 		}
 	}
@@ -18031,12 +18034,12 @@ void DisplayText (int iStartX, int iStartY, int iFontSize,
 			offset.y = iStartY + (iTemp * (iFontSize + 4));
 			offset.w = iWidth; offset.h = iHeight;
 			CustomRenderCopy (messaget, "message", NULL, ascreen, &offset);
-			if (iCached == 0) { SDL_DestroyTexture (messaget); }
+			if (iCached == 0) { DestroyTexture (messaget); }
 		}
 	}
 }
 /*****************************************************************************/
-void DisplayTextLine (int iStartX, int iStartY, char sText[MAX_TEXT + 2],
+void DisplayTextLine (int iStartX, int iStartY, const char *sText,
 	TTF_Font *font, SDL_Color fore, SDL_Color back, int iOnMap)
 /*****************************************************************************/
 {
@@ -18066,7 +18069,7 @@ void DisplayTextLine (int iStartX, int iStartY, char sText[MAX_TEXT + 2],
 		} else {
 			CustomRenderCopy (messaget, "map message", NULL, mscreen, &offset);
 		}
-		if (iCached == 0) { SDL_DestroyTexture (messaget); }
+		if (iCached == 0) { DestroyTexture (messaget); }
 	}
 }
 /*****************************************************************************/
@@ -26071,6 +26074,64 @@ int MouseSelectAdj (void)
 	return (iOnAdj);
 }
 /*****************************************************************************/
+struct TextureDimensionCacheEntry
+{
+	SDL_Texture *texture;
+	int width;
+	int height;
+};
+#define TEXTURE_DIMENSION_CACHE_SIZE 1024
+static struct TextureDimensionCacheEntry
+	textureDimensionCache[TEXTURE_DIMENSION_CACHE_SIZE];
+/*****************************************************************************/
+int GetTextureDimensions (SDL_Texture *texture, int *iWidth, int *iHeight)
+/*****************************************************************************/
+{
+	uintptr_t textureAddress;
+	unsigned int iCacheSlot;
+	struct TextureDimensionCacheEntry *entry;
+
+	if (texture == NULL)
+	{
+		printf ("[ WARN ] SDL_QueryTexture(): texture is NULL\n");
+		return (0);
+	}
+	textureAddress = (uintptr_t)texture;
+	iCacheSlot = (unsigned int)(((textureAddress >> 4) ^
+		(textureAddress >> 12)) % TEXTURE_DIMENSION_CACHE_SIZE);
+	entry = &textureDimensionCache[iCacheSlot];
+	if (entry->texture == texture)
+	{
+		*iWidth = entry->width;
+		*iHeight = entry->height;
+		return (1);
+	}
+	if (SDL_QueryTexture (texture, NULL, NULL, iWidth, iHeight) != 0)
+	{
+		printf ("[ WARN ] SDL_QueryTexture(): %s\n", SDL_GetError());
+		return (0);
+	}
+	entry->texture = texture;
+	entry->width = *iWidth;
+	entry->height = *iHeight;
+	return (1);
+}
+/*****************************************************************************/
+void DestroyTexture (SDL_Texture *texture)
+/*****************************************************************************/
+{
+	uintptr_t textureAddress;
+	unsigned int iCacheSlot;
+
+	if (texture == NULL) { return; }
+	textureAddress = (uintptr_t)texture;
+	iCacheSlot = (unsigned int)(((textureAddress >> 4) ^
+		(textureAddress >> 12)) % TEXTURE_DIMENSION_CACHE_SIZE);
+	if (textureDimensionCache[iCacheSlot].texture == texture)
+		{ textureDimensionCache[iCacheSlot].texture = NULL; }
+	SDL_DestroyTexture (texture);
+}
+/*****************************************************************************/
 void CustomRenderCopy (SDL_Texture* src, char *srcn, SDL_Rect* srcrect,
 	SDL_Renderer* dst, SDL_Rect *dstrect)
 /*****************************************************************************/
@@ -26079,7 +26140,7 @@ void CustomRenderCopy (SDL_Texture* src, char *srcn, SDL_Rect* srcrect,
 	int iW, iH;
 	char srcnpart[100];
 
-	SDL_QueryTexture (src, NULL, NULL, &iW, &iH);
+	if (GetTextureDimensions (src, &iW, &iH) == 0) { return; }
 	if (strcmp (srcn, "spriteflamed1") == 0) { iW = iW / 9; }
 	if (strcmp (srcn, "spriteflamed2") == 0) { iW = iW / 9; }
 	if (strcmp (srcn, "spriteflamed3") == 0) { iW = iW / 9; }
@@ -32459,7 +32520,7 @@ void CenterNumber (SDL_Renderer *screen, int iNumber, int iX, int iY,
 	offset.y = iY - 1;
 	offset.w = message->w; offset.h = message->h;
 	CustomRenderCopy (messaget, "message", NULL, screen, &offset);
-	SDL_DestroyTexture (messaget); SDL_FreeSurface (message);
+	DestroyTexture (messaget); SDL_FreeSurface (message);
 }
 /*****************************************************************************/
 int IntsToHexToSSLittleEndian (int iHexRight, int iHexLeft)
