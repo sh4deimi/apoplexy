@@ -1,4 +1,6 @@
-===[GNU/Linux]=================================================================
+# Compilation
+
+## GNU/Linux
 
 Prerequisites:
 - libsdl2-dev, libsdl2-image-dev and libsdl2-ttf-dev
@@ -9,7 +11,7 @@ From the repository root:
 
 $ make -C src
 
-===[Windows]===================================================================
+## Windows
 
 The following instructions are to compile 32-bit.
 

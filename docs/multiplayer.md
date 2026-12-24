@@ -1,4 +1,4 @@
-PoP1 Legacy Multiplayer Standard
+# PoP1 Legacy Multiplayer Standard
 Version: 0.1 (21 November 2020)
 
 As explained in "Prince of Persia Specifications of File Formats", LEVELS.DAT of PoP1 for DOS contains an "unknown I" block. The block was once used by Mechner's level editor, to store room coordinates, among other things. Of its 64 bytes (0-63), level editors set the first to 0x18 to force remapped variants (modifiers) in all rooms. The remaining 63 bytes are now used to store multiplayer information, that could theoretically be used by FOSS implementations (remakes) of Prince of Persia, such as SDLPoP or MININIM. This file documents the 63 bytes. Where it says "6-bit RGB clothes", value 0x3F is used to approximate the original game's kid (prince) color.

@@ -1,6 +1,8 @@
----------------------------------------------------------------------------
-MAIN SCREEN
----------------------------------------------------------------------------
+# Keyboard Shortcuts
+
+## Main Screen
+
+```
 0-9                                  [PoP1] Shortcuts for various tiles.
 d                                    Playtest using DOSBox/ZSNES or native.
 e                                    Go to the events screen.
@@ -46,19 +48,16 @@ Ctrl+c                               Copy the room.
 Ctrl+v                               Paste the room.
 Ctrl+p                               [PoP1 for SNES] Print template data.
 Ctrl + left mouse button             [PoP1 for DOS] Go to the native tiles.
+```
 
----------------------------------------------------------------------------
-MAP WINDOW (somewhat consistent with the main screen)
----------------------------------------------------------------------------
+## Map Window
 0-9                                  [PoP1 for DOS] Shortcuts for tiles.
 c                                    Close the Map window.
 n                                    Toggle show room numbers.
 Arrows*                              Reposition the map.
 Tab                                  Toggle edit panel.
 
----------------------------------------------------------------------------
-ROOM LINKS SCREEN
----------------------------------------------------------------------------
+## Room Links Screen
 d                                    Playtest using DOSBox/ZSNES or native.
 e                                    Go to the events screen.
 m                                    [PoP1] Open the Map window.
@@ -75,14 +74,12 @@ Down arrow                           Move the cross down.
 - (and _)                            Go to the previous level.
 + (and =)                            Go to the next level.
 
-[BROKEN ROOM LINKS SCREEN]
+## Broken Room Links Screen
 Enter (and Return and Space)         Increase adjacent room nr.
 Backspace                            Decrease adjacent room nr.
 Arrow keys                           Select adjacent room.
 
----------------------------------------------------------------------------
-EVENTS SCREEN
----------------------------------------------------------------------------
+## Events Screen
 d                                    Playtest using DOSBox/ZSNES or native.
 m                                    [PoP1] Open the Map window.
 n                                    [PoP1] Check the box under N.
@@ -103,9 +100,7 @@ Ctrl + Right arrow                   Increase event number by 10.
 - (and _)                            Go to the previous level.
 + (and =)                            Go to the next level.
 
----------------------------------------------------------------------------
-TILES SCREEN
----------------------------------------------------------------------------
+## Tiles Screen
 a*                                   [PoP2 caverns/temple] Change wall.
 b*                                   [PoP2 caverns] Change bottom.
 b*                                   [PoP2 ruins/temple] Change background.
@@ -149,7 +144,7 @@ Shift + ]                            [PoP1 for SNES] Inc. guard skill by 1.
 Ctrl + [                             [PoP1 for SNES] Dec. guard skill by 10.
 Ctrl + ]                             [PoP1 for SNES] Inc. guard skill by 10.
 
-[CUSTOM TILES SCREEN]
+## Custom Tiles Screen
 f                                    [PoP1 for SNES] Attributes: floor.
 n                                    [PoP1/2 for DOS] Change foreg. modifier.
 q (and Escape and c)                 Back to the tiles screen.

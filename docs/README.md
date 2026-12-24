@@ -1,24 +1,24 @@
-===[CONTENTS]==================================================================
+# Apoplexy Documentation
 
-1 - ABOUT
-2 - LICENSE/DISCLAIMER
-3 - USAGE
-4 - THANKS
-5 - FEEDBACK
-6 - DID YOU CREATE NEW LEVELS?
-7 - (RE)COMPILING
+1. [About](#1---about)
+2. [License and disclaimer](#2---licensedisclaimer)
+3. [Usage](#3---usage)
+4. [Thanks](#4---thanks)
+5. [Feedback](#5---feedback)
+6. [Did you create new levels?](#6---did-you-create-new-levels)
+7. [Recompiling](#7---recompiling)
 
-===[1 - ABOUT]=================================================================
+## 1 - About
 
 apoplexy v3.18 (May 2023)
-Copyright (C) 2008-2023 The apoplexy Team (see credits.txt)
+Copyright (C) 2008-2023 The apoplexy Team (see [credits.md](credits.md))
 
 A level editor of Prince of Persia 1 (for DOS and SNES) and 2 (for DOS).
 
 The apoplexy website can be found at [ https://apoplexy.github.io/apoplexysite/ ].
 Its GitHub repository at [ https://github.com/apoplexy/apoplexy ].
 
-===[2 - LICENSE/DISCLAIMER]====================================================
+## 2 - License/disclaimer
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
@@ -38,7 +38,7 @@ png/controller/ -> The Xbox icons in images are by Jeff Jenkins, CC BY 3.0.
 upack/ -> https://en.wikipedia.org/wiki/Freeware (© Fabrice Bellard)
 Windows package includes: ZSNES and DOSBox (both GPLv2), games (Ab. ©JM/U)
 
-===[3 - USAGE]=================================================================
+## 3 - Usage
 
 In order to use apoplexy, you first need to obtain the game(s).
 
@@ -56,7 +56,7 @@ https://www.popot.org/get_the_games/software/PoP1.smc (PoP1 for SNES)
 Instructional videos are available at:
 https://www.youtube.com/channel/UCv14yL_YwUtSz85uUjgVDJw/search?query=apoplexy
 
-===[4 - THANKS]================================================================
+## 4 - Thanks
 
 What: "Prince of Persia File Formats Specifications"
 Thanks: Enrique Calot, Brendon James, and others
@@ -79,19 +79,19 @@ Thanks: Jordan Mechner, Lance Groody, and others
 What: compiling apoplexy (1.0b-2.6b) under Windows; many suggestions and tips
 Thanks: David from the Princed Forum
 
-===[5 - FEEDBACK]==============================================================
+## 5 - Feedback
 
 If apoplexy crashes, gets compilation errors or crashes while building, send an e-mail to [ nlmdejonge@gmail.com ]. Make sure to describe exactly what actions triggered the bug and the precise symptoms of the bug. Also include: 'uname -a', 'gcc -v', 'sdl2-config --version', and 'apoplexy --version'.
 
 Our forum board:
 https://forum.princed.org/viewforum.php?f=112
 
-===[6 - DID YOU CREATE NEW LEVELS?]============================================
+## 6 - Did you create new levels?
 
 Feel free to share your work:
 - https://forum.princed.org/viewforum.php?f=73 (New Levels and Mods For DOS)
 - https://forum.princed.org/viewforum.php?f=116 (New Levels and Mods For SNES)
 
-===[7 - (RE)COMPILING]=========================================================
+## 7 - Recompiling
 
-See compiling.txt.
+See [compiling.md](compiling.md).

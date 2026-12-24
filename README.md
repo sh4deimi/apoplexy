@@ -6,16 +6,16 @@ Apoplexy is a level editor for *Prince of Persia 1* (DOS and SNES) and
 ## Project and maintenance
 
 Apoplexy was originally created by **Norbert de Jonge**, who is credited as
-the sole author through v3.18 in [docs/credits.txt](docs/credits.txt).
+the sole author through v3.18 in [docs/credits.md](docs/credits.md).
 
 I am working to keep this codebase alive, buildable, and usable while
 preserving its existing editing features and level formats. Maintenance and
 refactoring are incremental; contributions and attribution are recorded in
-the credits file.
+the credits file. Maintainer: **sh4deimi (Aniello Barletta)**.
 
 The project is licensed under GPL-3.0-or-later; see [LICENSE](LICENSE).
 Some bundled fonts, sounds, images, and third-party tools have separate
-licenses or attribution. See [docs/README.txt](docs/README.txt) and the
+licenses or attribution. See [docs/README.md](docs/README.md) and the
 relevant bundled documentation before redistributing those files.
 
 ## Build on GNU/Linux
@@ -58,7 +58,7 @@ Remove the generated executable with:
 make -C src clean
 ```
 
-See [docs/compiling.txt](docs/compiling.txt) for the legacy 32-bit Windows
+See [docs/compiling.md](docs/compiling.md) for the legacy 32-bit Windows
 build instructions.
 
 ## Runtime files
@@ -67,7 +67,7 @@ Apoplexy loads its images, sounds, and fonts from `png/`, `wav/`, and `ttf/`.
 To edit a game, provide the corresponding game data in `prince/` (PoP1 DOS),
 `prince2/` (PoP2 DOS), or `snes/` (PoP1 SNES). These directories contain
 placeholder files so they remain present in source checkouts. Game data is
-not included; see [docs/README.txt](docs/README.txt) for usage notes.
+not included; see [docs/README.md](docs/README.md) for usage notes.
 
 Do not remove bundled resource or emulator directories solely because they
 are not source code: the application and its supported runtime workflows use
@@ -89,8 +89,8 @@ are separate C modules.
 
 ## Documentation
 
-- [Keyboard shortcuts](docs/keys.txt)
-- [Multiplayer setup](docs/multiplayer.txt)
-- [Compilation notes](docs/compiling.txt)
-- [Changelog](docs/ChangeLog.txt)
-- [Credits](docs/credits.txt)
+- [Keyboard shortcuts](docs/keys.md)
+- [Multiplayer setup](docs/multiplayer.md)
+- [Compilation notes](docs/compiling.md)
+- [Changelog](docs/ChangeLog.md)
+- [Credits](docs/credits.md)

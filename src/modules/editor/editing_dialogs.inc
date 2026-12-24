@@ -107,7 +107,8 @@ void ShowPopUp (void)
 
 	snprintf (arText[0], MAX_TEXT, "%s %s", EDITOR_NAME, EDITOR_VERSION);
 	snprintf (arText[1], MAX_TEXT, "%s", COPYRIGHT);
-	snprintf (arText[2], MAX_TEXT, "%s", "");
+	snprintf (arText[2], MAX_TEXT, "%s",
+		"Maintained by sh4deimi (Aniello Barletta)");
 	if (iController != 1)
 	{
 		snprintf (arText[3], MAX_TEXT, "%s", "single tile (change or select)");

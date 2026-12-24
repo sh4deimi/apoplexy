@@ -594,9 +594,11 @@ void SavePLV (char *sFileName)
 /*****************************************************************************/
 {
 	int iFd;
+	int iDirectoryFd;
 	int iTemp;
 	unsigned int iHex;
 	size_t iFileNameLength;
+	size_t iSlash;
 	mode_t iFileMode;
 	struct stat stFile;
 	int iError;
@@ -605,10 +607,13 @@ void SavePLV (char *sFileName)
 	char *sResolvedFile;
 	const char *sTargetFile;
 	char sTempFile[PATH_MAX + 32];
+	char sDirectory[PATH_MAX + 1];
 	char sToWrite[MAX_TOWRITE + 2];
 	char sToTemp[MAX_TOWRITE + 2];
 
 	iFd = -1;
+	iError = 0;
+	iDirectoryFd = -1;
 	iTempCreated = 0;
 	sResolvedFile = NULL;
 	sTargetFile = sFileName;
@@ -678,6 +683,37 @@ void SavePLV (char *sFileName)
 	iFd = -1;
 	if (rename (sTempFile, sTargetFile) != 0) { goto save_failed; }
 	iTempCreated = 0;
+#if !defined(WIN32) && !defined(_WIN32)
+	iSlash = iFileNameLength;
+	while (iSlash > 0 && sTargetFile[iSlash - 1] != '/') { iSlash--; }
+	if (iSlash == 0)
+	{
+		strcpy (sDirectory, ".");
+	} else if (iSlash == 1)
+	{
+		strcpy (sDirectory, "/");
+	} else
+	{
+		if (iSlash - 1 >= sizeof (sDirectory)) { goto save_failed; }
+		memcpy (sDirectory, sTargetFile, iSlash - 1);
+		sDirectory[iSlash - 1] = '\0';
+	}
+	iDirectoryFd = open (sDirectory, O_RDONLY);
+	if (iDirectoryFd == -1) { goto save_failed; }
+	if (fsync (iDirectoryFd) != 0)
+	{
+		iError = errno;
+		close (iDirectoryFd);
+		iDirectoryFd = -1;
+		goto save_failed;
+	}
+	if (close (iDirectoryFd) != 0)
+	{
+		iDirectoryFd = -1;
+		goto save_failed;
+	}
+	iDirectoryFd = -1;
+#endif
 	if (sResolvedFile != NULL)
 	{
 		free (sResolvedFile);
@@ -687,8 +723,9 @@ void SavePLV (char *sFileName)
 	goto save_succeeded;
 
 save_failed:
-	iError = errno;
+	if (iError == 0) { iError = errno; }
 	if (iFd != -1) { close (iFd); }
+	if (iDirectoryFd != -1) { close (iDirectoryFd); }
 	if (iTempCreated != 0) { unlink (sTempFile); }
 	if (sResolvedFile != NULL) { free (sResolvedFile); }
 	printf ("[FAILED] Could not save level file: %s!\n", strerror (iError));

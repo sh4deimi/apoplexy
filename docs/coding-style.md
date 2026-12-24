@@ -1,6 +1,8 @@
+# Coding Style
+
 Do not worry too much about the coding style. Just write code. We can help you by reformatting it where necessary. Questions about our coding style may be emailed to nlmdejonge@gmail.com, or discussed at [ https://forum.princed.org/viewforum.php?f=112 ].
 
-All contributions MUST be GPL3+ compatible. Contributions are GPL3+ licensed unless explicitly stated otherwise. If you contribute, you MUST add yourself to credits.txt; you may omit all but your name (N) and contributions (C).
+All contributions MUST be GPL3+ compatible. Contributions are GPL3+ licensed unless explicitly stated otherwise. If you contribute, you MUST add yourself to [credits.md](credits.md); you may omit all but your name (N) and contributions (C).
 
 Hard tabs MUST be used for (left-side) indentation, spaces for (mid-line) alignment. If the tab stop is set to 2, lines MUST NOT exceed column 79, unless this significantly increases readability on a 80-character terminal. Avoid leaving whitespace or tabs at the end of lines. Letter casing, use of spaces and (opening and closing) braces should be clear by looking at existing code.
 
@@ -16,7 +18,7 @@ Avoid multiple statements/assignments on a single line. For example, do NOT use 
 
 When displaying images, wherever possible, use ShowImageBasic(); avoid ShowImage().
 
-The user MUST be able to perform all actions with both the mouse and the keyboard. See keys.txt. The program also has (Xbox 360) gamepad support, but allowing actions by gamepad is optional.
+The user MUST be able to perform all actions with both the mouse and the keyboard. See [keys.md](keys.md). The program also has (Xbox 360) gamepad support, but allowing actions by gamepad is optional.
 
 Feel free to use PrIfDe() to give the user additional information. (If they choose to start with -d or --debug.)
 

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Even geduld…</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:#ffffff; color:#1a1a1a; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-serif; padding:24px; box-sizing:border-box; }
+  .card { max-width:480px; width:100%; background:#ffffff; border:none; border-radius:0; padding:0; box-shadow:none; }
+  h1 { margin:0 0 8px; font-size:1.1rem; font-weight:600; color:#1a1a1a; }
+  p.lead { margin:0 0 20px; color:#555555; line-height:1.5; }
+  .progress { height:6px; border-radius:999px; background:#e9e9e9; overflow:hidden; margin-bottom:12px; }
+  .bar { height:100%; width:2%; background:#3b6ef6; transition:width .15s ease; }
+  .status { font-size:.85rem; color:#777777; min-height:1.2em; }
+  details { margin-top:20px; color:#777777; font-size:.8rem; }
+  summary { cursor:pointer; color:#555555; }
+  details p { line-height:1.5; }
+  .error { color:#c0392b; }
+  a { color:#3b6ef6; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>Bot controle</h1>
+    <p class="lead">We controleren of dit verzoek van een browser komt en niet van een geautomatiseerd script, voordat de pagina wordt geladen.</p>
+    <div class="progress"><div class="bar" id="pg-bar"></div></div>
+    <p class="status" id="pg-status">Bezig met rekenen&hellip;</p>
+    <noscript><p class="error">JavaScript is vereist om deze controle te voltooien.</p></noscript>
+    <details>
+      <summary>Wat gebeurt hier?</summary>
+      <p>Je browser lost lokaal een klein rekenkundig “proof-of-work”-raadsel op. Dat kost een paar seconden rekentijd, maar geen persoonsgegevens, geen CAPTCHA en geen cookies van derden. De volledige broncode van deze pagina (zichtbaar via “Bekijk paginabron” in je browser) stuurt niets naar derden — alleen het antwoord op het raadsel gaat terug naar deze server.</p>
+    </details>
+    <a href="/get_the_games/software/__pow_gate_trap" tabindex="-1" aria-hidden="true" rel="nofollow"
+       style="position:absolute;left:-9999px;top:-9999px;">&#8203;</a>
+  </main>
+<script>
+(function () {
+  "use strict";
+  var TOKEN = "1798147087.5ea93a4969a1c0b2c88b0b0ea1cc775c.a4156f0ea63ad62d36ce874b92f6ddcca0233598538f39aa9cf9b0471e7b0ea1";
+  var DIFFICULTY = 6;
+  var VERIFY_PATH = "/get_the_games/software/__pow_gate_verify";
+  var statusEl = document.getElementById("pg-status");
+  var barEl = document.getElementById("pg-bar");
+
+  function collectFingerprint() {
+    var wd = 0, gpu = "";
+    try { wd = (navigator.webdriver === true) ? 1 : 0; } catch (e) {}
+    try {
+      var c = document.createElement("canvas");
+      var gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (gl) {
+        var dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        if (dbg) { gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)); }
+      }
+    } catch (e) {}
+    return { wd: wd, gpu: gpu };
+  }
+
+  if (!window.Worker) {
+    statusEl.textContent = "Je browser ondersteunt de benodigde webtechnologie niet.";
+    return;
+  }
+
+  var workerSrc = [
+    "function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }",
+    "var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];",
+    "function sha256Fallback(message) {",
+    "  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];",
+    "  var l = message.length;",
+    "  var withOne = l + 1;",
+    "  var padded = withOne + ((56 - (withOne % 64) + 64) % 64);",
+    "  var total = padded + 8;",
+    "  var buf = new Uint8Array(total);",
+    "  buf.set(message);",
+    "  buf[l] = 0x80;",
+    "  var dv = new DataView(buf.buffer);",
+    "  dv.setUint32(total - 4, (l * 8) >>> 0, false);",
+    "  dv.setUint32(total - 8, 0, false);",
+    "  for (var chunk = 0; chunk < total; chunk += 64) {",
+    "    var w = new Uint32Array(64);",
+    "    for (var i = 0; i < 16; i++) { w[i] = dv.getUint32(chunk + i*4, false); }",
+    "    for (i = 16; i < 64; i++) {",
+    "      var s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);",
+    "      var s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);",
+    "      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;",
+    "    }",
+    "    var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];",
+    "    for (i = 0; i < 64; i++) {",
+    "      var S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);",
+    "      var ch = (e & f) ^ (~e & g);",
+    "      var temp1 = (h + S1 + ch + K[i] + w[i]) | 0;",
+    "      var S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);",
+    "      var maj = (a & b) ^ (a & c) ^ (b & c);",
+    "      var temp2 = (S0 + maj) | 0;",
+    "      h=g; g=f; f=e; e=(d+temp1)|0; d=c; c=b; b=a; a=(temp1+temp2)|0;",
+    "    }",
+    "    H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0;",
+    "    H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;",
+    "  }",
+    "  var out = new Uint8Array(32);",
+    "  var odv = new DataView(out.buffer);",
+    "  for (i = 0; i < 8; i++) odv.setUint32(i*4, H[i] >>> 0, false);",
+    "  return out;",
+    "}",
+    "self.onmessage = async function (e) {",
+    "  var USE_SUBTLE = !!(self.crypto && self.crypto.subtle && self.crypto.subtle.digest);",
+    "  var token = e.data.token, difficulty = e.data.difficulty;",
+    "  var enc = new TextEncoder();",
+    "  var nonce = 0;",
+    "  while (true) {",
+    "    var data = enc.encode(token + ':' + nonce);",
+    "    var bytes = USE_SUBTLE ? new Uint8Array(await self.crypto.subtle.digest('SHA-256', data)) : sha256Fallback(data);",
+    "    var ok = true;",
+    "    for (var i = 0; i < difficulty; i++) {",
+    "      var byte = bytes[Math.floor(i / 2)];",
+    "      var nibble = (i % 2 === 0) ? (byte >> 4) : (byte & 0xF);",
+    "      if (nibble !== 0) { ok = false; break; }",
+    "    }",
+    "    if (ok) { self.postMessage({ done: true, nonce: nonce, subtle: USE_SUBTLE }); return; }",
+    "    nonce++;",
+    "    if (nonce % 250 === 0) { self.postMessage({ done: false, nonce: nonce, subtle: USE_SUBTLE }); }",
+    "  }",
+    "};"
+  ].join("\n");
+
+  var blob = new Blob([workerSrc], { type: "application/javascript" });
+  var worker = new Worker(URL.createObjectURL(blob));
+  var start = performance.now();
+  var expectedTries = Math.pow(16, DIFFICULTY);
+
+  worker.onmessage = function (e) {
+    var elapsed = ((performance.now() - start) / 1000).toFixed(1);
+    var suffix = e.data.subtle ? "" : " (JS-implementatie, geen browserversnelling beschikbaar)";
+    if (!e.data.done) {
+      var rate = Math.round(e.data.nonce / (elapsed || 1));
+      statusEl.textContent = "Bezig met rekenen\u2026 " + e.data.nonce + " pogingen (" + rate + "/s, " + elapsed + "s)" + suffix;
+      barEl.style.width = Math.min(95, (e.data.nonce / expectedTries) * 100 * 3) + "%";
+      return;
+    }
+    worker.terminate();
+    statusEl.textContent = "Opgelost in " + elapsed + "s, verifi\u00ebren\u2026";
+    barEl.style.width = "100%";
+    var fp = collectFingerprint();
+    var body = "token=" + encodeURIComponent(TOKEN) + "&nonce=" + e.data.nonce +
+               "&wd=" + fp.wd + "&gpu=" + encodeURIComponent(fp.gpu);
+    fetch(VERIFY_PATH, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body,
+      credentials: "same-origin"
+    }).then(function (resp) {
+      if (resp.ok) {
+        document.documentElement.style.background = "#fff";
+        document.body.innerHTML = "";
+        window.location.reload();
+      } else {
+        statusEl.textContent = "Verificatie mislukt, nieuwe poging\u2026";
+        setTimeout(function () { window.location.reload(); }, 1200);
+      }
+    }).catch(function (err) {
+      statusEl.textContent = "Er ging iets mis: " + err.message;
+    });
+  };
+
+  worker.postMessage({ token: TOKEN, difficulty: DIFFICULTY });
+})();
+</script>
+</body>
+</html>

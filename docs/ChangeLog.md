@@ -1,9 +1,6 @@
-# ====================
-# Changes are grouped by: added (+), changed (*), then removed (-).
-# Heading format:
-# - for releases: "v<version> (<month> <day>, <year>) - <maintainer>"
-# - for upcoming: "Next release"
-# ====================
+# Changelog
+
+Changes are grouped by added (`+`), changed (`*`), and removed (`-`).
 
 v3.18 (May 14, 2023) - Norbert de Jonge
 --------------------
@@ -58,7 +55,7 @@ v3.11.1 (December 30, 2020) - Norbert de Jonge
 
 v3.11 (November 23, 2020) - Norbert de Jonge
 --------------------
-+ A PoP1 for DOS kid screen was added, accessible from the tiles screen ("s"). As yet, it is of no practical use other than modifying P1, and is for testing purposes only. See docs/multiplayer.txt.
++ A PoP1 for DOS kid screen was added, accessible from the tiles screen ("s"). As yet, it is of no practical use other than modifying P1, and is for testing purposes only. See [multiplayer.md](multiplayer.md).
 * Minor improvements.
 
 v3.10 (October 15, 2020) - Norbert de Jonge
@@ -110,7 +107,7 @@ v3.2 (February 21, 2018) - Norbert de Jonge
 * Moved the Windows port back to 32-bit.
 * Various small changes to allow this to become a multi-developer project.[3]
 * Added the project to GitHub, at https://github.com/apoplexy/apoplexy.
-[3] Moved the code to src/, new domain (apoplexy.org) and website, new icon/logo, additional project files (compiling.txt, coding-style.txt, credits.txt).
+[3] Moved the code to src/, new domain (apoplexy.org) and website, new icon/logo, additional project files (compiling.md, coding-style.md, credits.md).
 
 v3.1 (February 7, 2018) - Norbert de Jonge
 --------------------
@@ -235,7 +232,7 @@ v1.2b (July 16, 2012) - Norbert de Jonge
 
 v1.1 (January 30, 2011) - Norbert de Jonge
 --------------------
-+ All actions can now also be performed with the keyboard. The keyboard shortcuts are listed in docs/keys.txt, and they're also shown when running the application. In order to ensure consistency, the "h/j/u/n keys" are not used on the main screen.
++ All actions can now also be performed with the keyboard. The keyboard shortcuts are listed in [keys.md](keys.md), and they're also shown when running the application. In order to ensure consistency, the "h/j/u/n keys" are not used on the main screen.
 + On the room links screen, a room that is being moved is now marked with red stripes.
 + Added seven additional interface sound effects.
 + The application now warns the user about unsaved changes.
