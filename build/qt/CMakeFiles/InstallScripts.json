@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/shadeimi/Software/apoplexy/build/qt/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

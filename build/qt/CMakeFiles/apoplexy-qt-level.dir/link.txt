@@ -1,0 +1,2 @@
+/usr/bin/ar qc libapoplexy-qt-level.a "CMakeFiles/apoplexy-qt-level.dir/apoplexy-qt-level_autogen/mocs_compilation.cpp.o" "CMakeFiles/apoplexy-qt-level.dir/src/leveldocument.cpp.o"
+/usr/bin/ranlib libapoplexy-qt-level.a

@@ -655,6 +655,13 @@ void ShowMap (void)
 {
 	int iTemp;
 	float fLowest;
+	SDL_Rect header;
+	SDL_Rect accent;
+	SDL_Color headerColor;
+	char sLevelInfo[MAX_TEXT + 2];
+	char sActiveRoom[MAX_TEXT + 2];
+	char sHoverInfo[MAX_TEXT + 2];
+	char sZoomInfo[MAX_TEXT + 2];
 
 	ShowImageBasic (imgmapgrid, MapGridStartX(), MapGridStartY(),
 		"imgmapgrid", mscreen, ZoomGet(), 0);
@@ -670,6 +677,42 @@ void ShowMap (void)
 	ShowRoomsMap (arKidRoom[1], iStartRoomsX, iStartRoomsY);
 
 	ShowImageBasic (imgmap, 0, 0, "imgmap", mscreen, 1, 1);
+
+	/*** Modern map status header ***/
+	header.x = 0; header.y = 0;
+	header.w = MAP_BIG_AREA_W + 66; header.h = 33;
+	accent.x = 0; accent.y = 31;
+	accent.w = header.w; accent.h = 2;
+	headerColor.r = 0x20; headerColor.g = 0x25;
+	headerColor.b = 0x30; headerColor.a = SDL_ALPHA_OPAQUE;
+	SDL_SetRenderDrawColor (mscreen, headerColor.r, headerColor.g,
+		headerColor.b, headerColor.a);
+	SDL_RenderFillRect (mscreen, &header);
+	SDL_SetRenderDrawColor (mscreen, 0x49, 0xc5, 0xb6, SDL_ALPHA_OPAQUE);
+	SDL_RenderFillRect (mscreen, &accent);
+	SDL_SetRenderDrawColor (mscreen, 0xff, 0xff, 0xff, SDL_ALPHA_OPAQUE);
+
+	snprintf (sLevelInfo, MAX_TEXT, "LEVEL %lu  |  %i ROOMS",
+		luLevelNr, iRooms);
+	snprintf (sActiveRoom, MAX_TEXT, "ACTIVE ROOM  %i", iCurRoom);
+	if (iMapHoverRoom != 0)
+	{
+		snprintf (sHoverInfo, MAX_TEXT, "HOVER  ROOM %i / TILE %i",
+			iMapHoverRoom, iMapHoverTile);
+	} else {
+		snprintf (sHoverInfo, MAX_TEXT, "HOVER  --");
+	}
+	snprintf (sZoomInfo, MAX_TEXT, "ZOOM  %.0f%%", ZoomGet() * 100.0);
+	DisplayTextLine (18, 9, "LEVEL MAP", font1,
+		color_wh, headerColor, 1);
+	DisplayTextLine (145, 11, sLevelInfo, font2,
+		color_gb, headerColor, 1);
+	DisplayTextLine (510, 11, sActiveRoom, font2,
+		color_tooltip, headerColor, 1);
+	DisplayTextLine (760, 11, sHoverInfo, font2,
+		color_wh, headerColor, 1);
+	DisplayTextLine (1144, 11, sZoomInfo, font2,
+		color_gb, headerColor, 1);
 
 	/*** Close ***/
 	if (iDownAtMap == 1)

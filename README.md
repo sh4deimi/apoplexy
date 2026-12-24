@@ -87,6 +87,15 @@ Most legacy modules are included by `src/apoplexy.c` as one translation unit
 to preserve shared global state. The SDL texture cache and SNES byte helpers
 are separate C modules.
 
+## Qt version
+
+An independent Qt Widgets implementation is being developed in [`qt/`](qt/).
+It offers PoP1/PoP2 game selection and opens matching `.plv` levels; Qt editing
+is currently focused on PoP1 with a pixel-art room preview. SNES level support
+is not included in the Qt version. The existing SDL implementation remains the
+full-featured version while additional editing features and formats are
+migrated. See [qt/README.md](qt/README.md) for build instructions.
+
 ## Documentation
 
 - [Keyboard shortcuts](docs/keys.md)

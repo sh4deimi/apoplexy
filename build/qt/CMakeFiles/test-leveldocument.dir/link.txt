@@ -1,0 +1,1 @@
+/usr/bin/c++ "CMakeFiles/test-leveldocument.dir/test-leveldocument_autogen/mocs_compilation.cpp.o" "CMakeFiles/test-leveldocument.dir/tests/test_leveldocument.cpp.o" -o test-leveldocument  libapoplexy-qt-level.a /usr/lib64/libQt6Core.so.6.12.1
