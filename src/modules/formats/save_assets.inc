@@ -635,7 +635,10 @@ void SavePLV (char *sFileName)
 	if (stat (sTargetFile, &stFile) == 0)
 	{
 		if (S_ISREG (stFile.st_mode))
-			{ iFileMode = stFile.st_mode & 07777; }
+		{
+			if (access (sTargetFile, W_OK) != 0) { goto save_failed; }
+			iFileMode = stFile.st_mode & 0777;
+		}
 	} else if (errno != ENOENT) { goto save_failed; }
 
 	iFd = mkstemp (sTempFile);
